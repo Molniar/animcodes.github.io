@@ -1,0 +1,4292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- CodeMirror: стили -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.7/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.7/addon/hint/show-hint.min.css">
+
+    <!-- iRO.js - профессиональный color picker -->
+    <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5/dist/iro.min.js"></script>
+
+    <!-- CodeMirror: основная библиотека -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.7/codemirror.min.js"></script>
+
+    <!-- Add-on для подсказок -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.7/addon/hint/show-hint.min.js"></script>
+
+    <!-- Режим подсветки -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.7/mode/css/css.min.js"></script>
+
+    <!-- GIF/ZIP библиотеки -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gifshot/0.4.5/gifshot.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gifshot/0.3.2/gifshot.js"></script>
+    <title>AnimCode Studio v2.0</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+        h1 {
+            font-size: 2.5em;
+            font-weight: 300;
+            margin-bottom: 10px;
+            border: 3px solid #000;
+            padding: 15px;
+            position: relative;
+            overflow: hidden;
+            background: #fff;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        }
+
+        .pixel-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .pixel {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: var(--color);
+            left: calc(var(--x) * 1%);
+            top: calc(var(--y) * 1%);
+            animation: floatPixel 8s ease-in-out infinite;
+            animation-delay: var(--delay);
+            opacity: 0.4;
+            border-radius: 2px;
+        }
+
+        @keyframes floatPixel {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+                opacity: 0.4;
+            }
+            25% {
+                transform: translate(10px, -8px) scale(1.1);
+                opacity: 0.6;
+            }
+            50% {
+                transform: translate(-8px, 10px) scale(0.9);
+                opacity: 0.3;
+            }
+            75% {
+                transform: translate(5px, 8px) scale(1.05);
+                opacity: 0.5;
+            }
+        }
+
+        .pixel:nth-child(1) { animation-duration: 8s; width: 12px; height: 12px; }
+        .pixel:nth-child(2) { animation-duration: 12s; width: 15px; height: 15px; }
+        .pixel:nth-child(3) { animation-duration: 10s; width: 10px; height: 10px; }
+        .pixel:nth-child(4) { animation-duration: 14s; width: 14px; height: 14px; }
+        .pixel:nth-child(5) { animation-duration: 9s; width: 11px; height: 11px; }
+        .pixel:nth-child(6) { animation-duration: 11s; width: 13px; height: 13px; }
+        .pixel:nth-child(7) { animation-duration: 13s; width: 9px; height: 9px; }
+        .pixel:nth-child(8) { animation-duration: 7s; width: 16px; height: 16px; }
+
+        h1 span {
+            position: relative;
+            z-index: 1;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        .panel {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .panel h2 {
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            font-weight: 500;
+            color: #444;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        #code-editor {
+            width: 100%; 
+            height: 400px;
+            background: #fafafa;
+            color: #333;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            resize: none;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        #code-editor:focus {
+            outline: none;
+            border-color: #999;
+        }
+        #preview-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 6px;
+            position: relative;
+            height: 400px;
+            border: 1px solid #ddd;
+        }
+        #preview-canvas {
+            image-rendering: pixelated;
+            width: 400px;
+            height: 400px;
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: pixelated; /* для Chrome */
+            image-rendering: crisp-edges; /* для Firefox */
+            image-rendering: pixelated; /* для Safari */
+
+            width: auto;
+            height: auto;
+            min-width: 100px;
+            min-height: 100px;
+        }
+        .grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 25px;
+            background: #fff;
+            color: #333;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        button:hover {
+            background: #f0f0f0;
+            border-color: #999;
+        }
+        button:active {
+            background: #e8e8e8;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #error-console {
+            background: #fafafa;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 20px;
+            min-height: 80px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            color: #666;
+        }
+        .console-title {
+            font-weight: 500;
+            color: #444;
+            margin-bottom: 10px;
+        }
+        .pixel-info {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        }
+        .status {
+            margin-top: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #eee;
+            border-radius: 2px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #007acc;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .success { color: #008000; }
+        .error { color: #ff0000; }
+        .warning { color: #ff8800; }
+
+        .symbols-panel {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .symbol-btn {
+            padding: 8px 15px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .symbol-btn:hover {
+            background: #e0e0e0;
+            transform: scale(1.05);
+        }
+
+        .editor-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            justify-content: center;
+        }
+
+        .version-badge {
+            color: #00ff62;
+            font-family: 'Minecraft', Arial, sans-serif;
+            font-size: 1.5rem;
+            display: inline-block;
+            text-shadow: 
+                0 0 5px #00bfff, 
+                0 0 15px #00eeff,
+                0 0 25px #00d0ff;
+            animation: scaleFlicker 1.2s infinite;
+            transform-origin: center;
+        }
+
+        @keyframes scaleFlicker {
+            0% { transform: scale(0.8); opacity: 0.7; }
+            50% { transform: scale(1.0); opacity: 0.7; }
+            100% { transform: scale(0.8); opacity: 0.7; }
+        }
+
+        .errors-panel {
+            background: #fff0f0;
+            border: 1px solid #ffcccc;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 20px 0;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .error-item {
+            color: #ff0000;
+            font-size: 12px;
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #ff0000;
+            background: #fffafa;
+        }
+
+        .warning-item {
+            color: #ff8800;
+            font-size: 12px;
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #ff8800;
+            background: #fffaf0;
+        }
+
+        #export-gif-btn {
+            /*background: #28a745;*/
+            color: white;
+        }
+        /*
+
+        #export-gif-btn:hover {
+            background: #218838;
+        }*/
+
+        #export-gif-btn:disabled {
+            background: #6c757d;
+            border-color: #6c757d;
+        }
+
+        .recording-panel {
+            background: #fff0f0;
+            border: 1px solid #ffcccc;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .recording-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .recording-stats {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .recording-progress {
+            width: 100%;
+            height: 8px;
+            background: #ffcccc;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .recording-progress-fill {
+            height: 100%;
+            background: #ff4444;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        #objects-panel {
+            margin-top: 20px;
+        }
+
+        .object-item {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border: 1px solid #e9ecef;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .object-item:hover {
+            background: #e9ecef;
+        }
+
+        .object-item.selected {
+            background: #007acc;
+            color: white;
+            border-color: #0056b3;
+        }
+
+        .object-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            margin-right: 10px;
+            border: 1px solid #ddd;
+        }
+
+        .object-name {
+            font-weight: bold;
+            margin-right: 10px;
+            min-width: 80px;
+        }
+
+        .object-coords {
+            color: #666;
+            font-size: 12px;
+            margin-right: 10px;
+        }
+
+        .object-item.selected .object-coords {
+            color: #e0e0e0;
+        }
+
+        .object-ghost {
+            font-size: 10px;
+            color: #888;
+            margin-left: auto;
+        }
+
+        .object-item.selected .object-ghost {
+            color: #ccc;
+        }
+
+        .canvas-size {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        .help-content {
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .help-section {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .help-section h3 {
+            color: #007acc;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .help-section h4 {
+            color: #333;
+            margin: 15px 0 10px 0;
+            font-size: 1em;
+        }
+
+        .syntax-block {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            border-left: 4px solid #007acc;
+        }
+
+        .syntax-block pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+
+        .syntax-block code {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+        }
+
+        .commands-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .command-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: #f0f8ff;
+            border-radius: 4px;
+            border: 1px solid #d1e7ff;
+        }
+
+        .command-arrow {
+            font-size: 1.5em;
+            margin-right: 10px;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .command-special {
+            background: #007acc;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.9em;
+            margin-right: 10px;
+        }
+
+        .interface-guide {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .interface-item {
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border-left: 3px solid #28a745;
+        }
+
+        .tips-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .tips-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .tips-list li:last-child {
+            border-bottom: none;
+        }
+
+        #help-panel {
+            transition: all 0.3s ease;
+        }
+
+        .help-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .help-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .help-content::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        .help-content::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        :root {
+            --bg-color: #f5f5f5;
+            --text-color: #333;
+            --panel-bg: #ffffff;
+            --panel-border: #ddd;
+            --button-bg: #ffffff;
+            --button-hover: #f0f0f0;
+            --console-bg: #fafafa;
+            --grid-color: #333333;
+            --header-border: #000;
+            --shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #1a1a1a;
+            --text-color: #e0e0e0;
+            --panel-bg: #2d2d2d;
+            --panel-border: #444;
+            --button-bg: #3d3d3d;
+            --button-hover: #4d4d4d;
+            --console-bg: #252525;
+            --grid-color: #555;
+            --header-border: #666;
+            --shadow: 0 2px 10px rgba(0,0,0,0.3);
+            --success-color: #4CAF50;  
+            --error-color: #f44336;    
+            --warning-color: #ff9800;
+        }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        [data-theme="dark"] .symbol-btn {
+            background: var(--button-bg);
+            color: var(--text-color);
+            border-color: var(--panel-border);
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border-color: var(--panel-border);
+            box-shadow: var(--shadow);
+        }
+
+        .panel h2 {
+            color: var(--text-color);
+            border-bottom-color: var(--panel-border);
+        }
+
+        button {
+            background: var(--button-bg);
+            color: var(--text-color);
+            border-color: var(--panel-border);
+        }
+
+        button:hover {
+            background: var(--button-hover);
+        }
+
+        #code-editor {
+            background: var(--panel-bg);
+            color: var(--text-color);
+            border-color: var(--panel-border);
+        }
+
+        #preview-container {
+            border-color: var(--panel-border);
+        }
+
+        #error-console {
+            background: var(--console-bg);
+            border-color: var(--panel-border);
+        }
+
+        .console-title {
+            color: var(--text-color);
+        }
+
+        h1 {
+            border-color: var(--header-border);
+            background: var(--panel-bg);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+        }
+
+        .theme-toggle {
+            padding: 8px 16px;
+            background: var(--button-bg);
+            color: var(--text-color);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .theme-toggle:hover {
+            background: var(--button-hover);
+            transform: scale(1.05);
+        }
+
+        [data-theme="dark"] .pixel {
+            opacity: 0.6;
+        }
+
+        [data-theme="dark"] .version-badge {
+            text-shadow: 
+                0 0 5px #00eaff, 
+                0 0 15px #00ccff,
+                0 0 25px #00b7ff;
+        }
+
+        [data-theme="dark"] .error-item {
+            background: #3a2a2a;
+            border-left-color: #ff6b6b;
+            color: #ff8a8a;
+        }
+
+        [data-theme="dark"] .warning-item {
+            background: #3a3a2a;
+            border-left-color: #ffa500;
+        }
+
+        [data-theme="dark"] .CodeMirror {
+            background: var(--panel-bg) !important;
+            color: var(--text-color) !important;
+            border-color: var(--panel-border) !important;
+        }
+
+        [data-theme="dark"] .CodeMirror-gutters {
+            background: #252525 !important;
+            border-right: 1px solid #444 !important;
+        }
+
+        [data-theme="dark"] .CodeMirror-linenumber {
+            color: #888 !important;
+        }
+
+        [data-theme="dark"] #console-output {
+            color: #b0b0b0;
+        }
+
+        [data-theme="dark"] .errors-panel {
+            background: #2a2525;
+            border-color: #5a4444;
+        }
+
+        [data-theme="dark"] #help-panel {
+            background: var(--panel-bg);
+            border-color: var(--panel-border);
+            color: var(--text-color);
+        }
+
+        [data-theme="dark"] #help-panel h2 {
+            color: var(--text-color);
+            border-bottom-color: var(--panel-border);
+        }
+
+        [data-theme="dark"] #help-panel h3 {
+            color: #569cd6;
+        }
+
+        [data-theme="dark"] #help-panel h4 {
+            color: var(--text-color);
+        }
+
+        [data-theme="dark"] .help-section {
+            border-bottom-color: var(--panel-border);
+        }
+
+        [data-theme="dark"] .syntax-block {
+            background: #363636;
+            border-left-color: #569cd6;
+            color: var(--text-color);
+        }
+
+        [data-theme="dark"] .syntax-block pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: 1px solid #444;
+        }
+
+        [data-theme="dark"] .syntax-block code {
+            color: #d4d4d4;
+        }
+
+        [data-theme="dark"] .commands-grid {
+            color: var(--text-color);
+        }
+
+        [data-theme="dark"] .command-item {
+            background: #363636;
+            border: 1px solid #444;
+            color: var(--text-color);
+        }
+
+        [data-theme="dark"] .command-arrow {
+            color: #569cd6;
+        }
+
+        [data-theme="dark"] .command-special {
+            background: #569cd6;
+            color: white;
+        }
+
+        [data-theme="dark"] .interface-guide {
+            color: var(--text-color);
+        }
+
+        [data-theme="dark"] .interface-item {
+            background: #363636;
+            border-left: 3px solid #4CAF50;
+            color: var(--text-color);
+        }
+
+        [data-theme="dark"] .tips-list li {
+            color: var(--text-color);
+            border-bottom-color: var(--panel-border);
+        }
+
+        [data-theme="dark"] .help-content::-webkit-scrollbar-track {
+            background: #2d2d2d;
+        }
+
+        [data-theme="dark"] .help-content::-webkit-scrollbar-thumb {
+            background: #555;
+        }
+
+        [data-theme="dark"] .help-content::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+
+        [data-theme="dark"] #objects-panel {
+            background: var(--panel-bg);
+            border-color: var(--panel-border);
+            color: var(--text-color);
+        }
+
+        [data-theme="dark"] #objects-panel h2 {
+            color: var(--text-color);
+            border-bottom-color: var(--panel-border);
+        }
+
+        [data-theme="dark"] .object-item {
+            background: #363636;
+            border: 1px solid #444;
+            color: var(--text-color);
+        }
+
+        [data-theme="dark"] .object-item:hover {
+            background: #404040;
+            border-color: #555;
+        }
+
+        [data-theme="dark"] .object-item.selected {
+            background: #007acc;
+            color: white;
+            border-color: #0056b3;
+        }
+
+        [data-theme="dark"] .object-color {
+            border-color: #666;
+        }
+
+        [data-theme="dark"] .object-name {
+            color: inherit;
+        }
+
+        [data-theme="dark"] .object-coords {
+            color: #aaa;
+        }
+
+        [data-theme="dark"] .object-item.selected .object-coords {
+            color: #e0e0e0;
+        }
+
+        [data-theme="dark"] .object-ghost {
+            color: #888;
+        }
+
+        [data-theme="dark"] .object-item.selected .object-ghost {
+            color: #ccc;
+        }
+
+        .object-item {
+            transition: all 0.2s ease;
+        }
+
+        .object-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        [data-theme="dark"] .object-item:hover {
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        /* Стили для iRO.js в тёмной теме */
+        [data-theme="dark"] .IroWheel,
+        [data-theme="dark"] .IroSlider {
+            background: #1e1e1e !important;
+        }
+
+        .IroSliderGradient {
+            border-radius: 4px;
+        }
+
+        #color-wheel-container {
+            padding: 10px;
+        }
+
+        #global-color-picker input:focus {
+            outline: none;
+            border-color: #007acc !important;
+            box-shadow: 0 0 0 2px rgba(0, 122, 204, 0.3);
+}
+
+        .CodeMirror-vscrollbar::-webkit-scrollbar { width: 8px; }
+        .CodeMirror-vscrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .CodeMirror-vscrollbar::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        .CodeMirror-vscrollbar::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        [data-theme="dark"] .CodeMirror-vscrollbar::-webkit-scrollbar-track { background: #2d2d2d; }
+        [data-theme="dark"] .CodeMirror-vscrollbar::-webkit-scrollbar-thumb { background: #555; }
+        [data-theme="dark"] .CodeMirror-vscrollbar::-webkit-scrollbar-thumb:hover { background: #666; }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        #objects-list-container {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid var(--panel-border);
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        #objects-list-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #objects-list-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        #objects-list-container::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        #objects-list-container::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        [data-theme="dark"] #objects-list-container::-webkit-scrollbar-track {
+            background: #2d2d2d;
+        }
+
+        [data-theme="dark"] #objects-list-container::-webkit-scrollbar-thumb {
+            background: #555;
+        }
+
+        [data-theme="dark"] #objects-list-container::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+
+        .objects-panel-collapsed #objects-list-container {
+            display: none;
+        }
+
+        .objects-panel-collapsed .panel-header h2 {
+            margin-bottom: 0;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        #clear-selection-btn {
+            padding: 4px 8px;
+            font-size: 12px;
+            background: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        #clear-selection-btn:hover {
+            background: #cc0000;
+        }
+
+        [data-theme="dark"] #clear-selection-btn {
+            background: #ff6b6b;
+        }
+
+        [data-theme="dark"] #clear-selection-btn:hover {
+            background: #ff4444;
+        }
+
+        .color-palette-btn {
+            background: none;
+            border: 1px solid var(--panel-border);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 2px 6px;
+            transition: all 0.2s;
+            margin-left: auto;
+        }
+
+        .color-palette-btn:hover {
+            background: var(--button-hover);
+            transform: scale(1.05);
+        }
+
+        /* Глобальная палитра в тёмной теме */
+        [data-theme="dark"] #global-color-picker {
+            background: #1e1e1e;
+            border-color: #444;
+        }
+
+        [data-theme="dark"] #global-hex-input {
+            background: #2d2d2d;
+            color: #fff;
+            border-color: #555;
+        }
+
+        [data-theme="dark"] #global-hex-input:focus {
+            outline: none;
+            border-color: #007acc;
+            box-shadow: 0 0 0 2px rgba(0, 122, 204, 0.3);
+        }
+
+        #copy-hex-btn, #insert-color-btn {
+            transition: all 0.2s ease;
+        }
+
+        #copy-hex-btn:hover, #insert-color-btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.1);
+        }
+
+
+        /* ========== КОМПАКТНАЯ ПАНЕЛЬ ========== */
+        .compact-toolbar {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            position: relative;
+            z-index: 10;
+        }
+
+        .toolbar-group {
+            display: flex;
+            gap: 12px;
+            background: var(--panel-bg);
+            padding: 8px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--panel-border);
+            box-shadow: var(--shadow);
+        }
+
+        .icon-btn {
+            position: relative;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: var(--button-bg);
+            border: 1px solid var(--panel-border);
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+
+        .icon-btn .icon {
+            font-size: 22px;
+            transition: all 0.2s;
+        }
+
+        .icon-btn .tooltip-text {
+            position: absolute;
+            white-space: nowrap;
+            font-size: 13px;
+            font-family: inherit;
+            opacity: 0;
+            transform: translateX(10px);
+            transition: all 0.2s ease;
+            pointer-events: none;
+            color: var(--text-color);
+        }
+
+        .icon-btn:hover {
+            width: 120px;
+            background: var(--button-hover);
+            border-color: #007acc;
+        }
+
+        .icon-btn:hover .icon {
+            transform: scale(0.9);
+            margin-right: 8px;
+        }
+
+        .icon-btn:hover .tooltip-text {
+            opacity: 1;
+            transform: translateX(0);
+            margin-left: 8px;
+        }
+
+        /* Панели по бокам (объекты, консоли, справка) */
+        .side-panels {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .side-panel-btn {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+
+        .side-panel-btn .icon {
+            font-size: 24px;
+            transition: all 0.2s;
+        }
+
+        .side-panel-btn .tooltip-text {
+            position: absolute;
+            white-space: nowrap;
+            font-size: 13px;
+            font-family: inherit;
+            opacity: 0;
+            transform: translateX(10px);
+            transition: all 0.2s ease;
+            pointer-events: none;
+            color: var(--text-color);
+        }
+
+        .side-panel-btn:hover {
+            width: 140px;
+            background: var(--button-hover);
+            border-color: #007acc;
+        }
+
+        .side-panel-btn:hover .icon {
+            transform: scale(0.9);
+            margin-right: 8px;
+        }
+
+        .side-panel-btn:hover .tooltip-text {
+            opacity: 1;
+            transform: translateX(0);
+            margin-left: 8px;
+        }
+
+        /* Экспорт попап */
+        .export-format-popup {
+            position: fixed;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            gap: 8px;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .export-format-popup button {
+            padding: 8px 16px;
+            border-radius: 8px;
+            background: var(--button-bg);
+            border: 1px solid var(--panel-border);
+            cursor: pointer;
+            transition: all 0.2s;
+            opacity: 0.2;
+        }
+
+        .export-format-popup button:hover {
+            background: #28a745;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        /* Адаптив для мобильных */
+        @media (max-width: 768px) {
+            .toolbar-group {
+                gap: 8px;
+                padding: 6px 12px;
+            }
+            
+            .icon-btn {
+                width: 40px;
+                height: 40px;
+            }
+            
+            .icon-btn .icon {
+                font-size: 18px;
+            }
+            
+            .side-panel-btn {
+                width: 40px;
+                height: 40px;
+            }
+            
+            .side-panel-btn .icon {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <!-- КОМПАКТНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ -->
+            <div class="compact-toolbar">
+                <div class="toolbar-group">
+                    <div class="icon-btn" id="export-log-btn" data-tooltip="Экспорт лога">
+                        <span class="icon">📋</span>
+                        <span class="tooltip-text">Экспорт лога</span>
+                    </div>
+                    <div class="icon-btn" id="export-gif-btn" data-tooltip="Экспорт анимации">
+                        <span class="icon">🎬</span>
+                        <span class="tooltip-text">Экспорт анимации</span>
+                    </div>
+                    <div class="icon-btn" id="save-btn" data-tooltip="Сохранить .AC">
+                        <span class="icon">💾</span>
+                        <span class="tooltip-text">Сохранить .AC</span>
+                    </div>
+                    <div class="icon-btn" id="load-btn" data-tooltip="Загрузить .AC">
+                        <span class="icon">📂</span>
+                        <span class="tooltip-text">Загрузить .AC</span>
+                    </div>
+                    <div class="icon-btn" id="help-btn" data-tooltip="Справка (F1)">
+                        <span class="icon">❓</span>
+                        <span class="tooltip-text">Справка</span>
+                    </div>
+                    <div class="icon-btn" id="color-macker" data-tooltip="Палитра цветов" title="Выбрать цвет">
+                        <span class="icon">🎨</span>
+                        <span class="tooltip-text">Палитра цветов</span>
+                    </div>
+                    <div class="icon-btn" id="theme-toggle" title="Переключить тему">
+                        <span class="icon">⚫</span>
+                        <span class="tooltip-text">Тема</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Скрытые кнопки форматов экспорта (появляются при нажатии) -->
+            <div id="export-format-buttons" class="export-format-popup" style="display: none;">
+                <button class="format-btn" data-format="gif">🎬 GIF</button>
+                <button class="format-btn" data-format="webm">🎥 WebM</button>
+                <button class="format-btn" data-format="zip">📦 ZIP</button>
+            </div>
+            <input type="file" id="file-input" accept=".ac" style="display: none;">
+        <h1 class="animated-title">◂◄◀ AnimCode Studio ▶►▸<span class="version-badge">v2.0</span>
+            <div class="pixel-background">
+                <div class="pixel" style="--color: #ff4444; --x: 20; --y: 30; --delay: 0s;"></div>
+                <div class="pixel" style="--color: #44ff44; --x: 80; --y: 60; --delay: 1s;"></div>
+                <div class="pixel" style="--color: #4444ff; --x: 60; --y: 20; --delay: 2s;"></div>
+                <div class="pixel" style="--color: #ffff44; --x: 10; --y: 80; --delay: 0.5s;"></div>
+                <div class="pixel" style="--color: #ff44ff; --x: 90; --y: 40; --delay: 1.5s;"></div>
+                <div class="pixel" style="--color: #44ffff; --x: 40; --y: 70; --delay: 2.5s;"></div>
+                <div class="pixel" style="--color: #ff8844; --x: 70; --y: 10; --delay: 0.8s;"></div>
+                <div class="pixel" style="--color: #88ff44; --x: 30; --y: 50; --delay: 1.8s;"></div>
+            </div>
+        </h1>
+        <div class="subtitle">Создание пиксельной анимации с помощью кода</div>
+    </div>
+    <div class="container">
+        <div class="panel">
+            <h2>Редактор кода</h2>
+            <textarea id="code-editor">// AnimCode Studio v2.0
+canvas>20,20<
+bc> #1a1a2e <
+
+// Объекты
+player(10, 10) = #00ff00;
+enemy1(5, 5) = #ff0000;
+enemy2(15, 5) = #ff0000;
+coin(8, 15) = #ffff00;
+
+
+// Группы
+enemies = [enemy1, enemy2];
+stars = [star1, star2, star3];
+
+// Анимация с seqmov и WASD
+animation>
+    // Кадр 1
+    player D2;
+    enemy1 S1, seqmov;
+    >>
+    // Кадр 2  
+    player W1, seqmov, speed:2;
+    enemy2 A2;
+    stars S1, seqmov;
+    >>
+    // Кадр 3 - ИИ навигация к точке
+    player goto (5, 15);
+    coin ghost: on;
+    >>
+    // Кадр 4
+    enemy1> #ff8800<
+    player goto (10, 5), speed:3;
+<</textarea>
+            
+            <div class="editor-controls">
+                <button id="clear-editor-btn">⌫ Очистить код</button>
+                <button id="undo-btn">↶ Отменить</button>
+            </div>
+        </div>
+        <div class="panel">
+            <h2>Превью</h2>
+                <div>Состояние: <span id="status-text">Готов</span></div>
+                <div>Время: <span id="time-display">0.0s</span></div>
+                <div class="pixel-info" id="pixel-info">X: 0, Y: 0</div>
+            <div id="preview-container">
+                <canvas id="preview-canvas" width="20" height="20"></canvas>
+                <div class="grid-overlay"></div>
+                <div class="canvas-size" id="canvas-size">20×20</div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <button id="run-btn">▶ Воспроизвести</button>
+            <button id="stop-btn" disabled>⏹ Остановить</button>
+            <button id="step-btn">⏭ Шаг вперед</button>
+            <button id="clear-btn">⨯ Очистить сцену</button>
+        </div>
+    </div>
+
+   <!-- Глобальная палитра цветов (компактная) -->
+    <div id="global-color-picker" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #2d2d2d; border: 2px solid #555; border-radius: 12px; padding: 15px; z-index: 1001; box-shadow: 0 4px 20px rgba(0,0,0,0.5); min-width: 380px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3 style="margin: 0; color: white; font-size: 14px;">🎨 Палитра цветов</h3>
+            <span style="color: #888; font-size: 11px;">F2</span>
+        </div>
+        
+        <div style="display: flex; gap: 15px;">
+            <!-- Левая колонка: цветовой круг -->
+            <div style="flex-shrink: 0;">
+                <div id="color-wheel-container" style="width: 200px; height: 200px;"></div>
+            </div>
+            
+            <!-- Правая колонка: управление -->
+            <div style="flex: 1; min-width: 150px;">
+                <!-- Текущий цвет -->
+                <div style="margin-bottom: 10px;">
+                    <div id="color-preview-box" style="width: 100%; height: 40px; border-radius: 6px; border: 2px solid #555; margin-bottom: 8px; background: #ff0000;"></div>
+                    <input type="text" id="global-hex-input" value="#FF0000" style="width: 100%; padding: 6px; background: #3d3d3d; color: white; border: 1px solid #555; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 12px; text-transform: uppercase; margin-bottom: 5px;">
+                    <input type="text" id="global-rgb-input" value="255, 0, 0" style="width: 100%; padding: 6px; background: #3d3d3d; color: white; border: 1px solid #555; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 12px;">
+                </div>
+                
+                <!-- Быстрые цвета (компактные) -->
+                <div style="margin-bottom: 10px;">
+                    <div style="color: #aaa; font-size: 11px; margin-bottom: 5px;">Быстрые:</div>
+                    <div id="global-color-grid" style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px;"></div>
+                </div>
+                
+                <!-- Кнопки -->
+                <div style="display: flex; gap: 5px;">
+                    <button id="copy-hex-btn" style="flex: 1; padding: 6px; background: #007acc; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px;">
+                        📋 Копировать
+                    </button>
+                    <button id="insert-color-btn" style="flex: 1; padding: 6px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px;">
+                        ✏️ Вставить
+                    </button>
+                    <button id="close-global-picker" style="padding: 6px 10px; background: #3d3d3d; color: white; border: 1px solid #555; border-radius: 4px; cursor: pointer; font-size: 11px;">
+                        ✖
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="global-color-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;"></div>
+    
+
+    <div id="help-panel" class="panel" style="display: none;">
+        <h2>📚 Документация AnimCode Studio</h2>
+        
+        <div class="help-content">
+            <div class="help-section">
+                <h3>🎬 AnimCode Studio v2.0</h3>
+                <p>Привет, пользователь! 🎥💻</p>
+                <p><strong>AnimCode</strong> = анимация + код. Ты создаёшь пиксельные анимации с помощью простого и понятного синтаксиса.</p>
+            </div>
+
+            <div class="help-section">
+                <h3>📖 Синтаксис</h3>
+                
+                <div class="syntax-block">
+                    <h4>📌 Блоки кода</h4>
+                    <p>Открытие и закрытие блоков: <code>></code> и <code><</code></p>
+                    <pre><code>animation>
+    // команды
+<
+        
+canvas>20,20<
+bc> #1a1a2e <
+name> my_project <</code></pre>
+                </div>
+
+                <div class="syntax-block">
+                    <h4>🎨 Создание объектов</h4>
+                    <pre><code>// Одиночный объект
+player(10,10) = #00ff00;
+enemy(5,5) = red;
+
+// Группы объектов
+enemies = [enemy1, enemy2];
+coins = [coin1, coin2, coin3];</code></pre>
+                </div>
+
+                <div class="syntax-block">
+                    <h4>🎯 Команды движения</h4>
+                    <pre><code>// WASD движение
+player D2;              // вправо на 2
+player A1;              // влево на 1
+player W3;              // вверх на 3
+player S2;              // вниз на 2
+
+// Последовательное движение
+player D3, seqmov;      // плавно проходит 3 шага
+
+// Навигация к точке (ИИ)
+player goto (5,15);             // обычная скорость
+player goto (10,5), speed:3;    // скорость 3 (сек)
+
+// Режим привидения
+player ghost: on;       // невидимый
+player ghost: off;      // видимый
+player ghost: 50%;      // полупрозрачный (50%)</code></pre>
+                </div>
+
+                <div class="syntax-block">
+                    <h4>🎬 Анимация</h4>
+                    <pre><code>animation>
+    // Кадр 1
+    player D2;
+    enemy1 S1, seqmov;
+    coin ghost: 30%;
+    >>
+    // Кадр 2
+    player goto (5,15), speed:2;
+    enemy1> #ff8800<    // смена цвета
+    >>
+    // Кадр 3
+    stars S2, seqmov;
+    coin ghost: off;
+<</code></pre>
+                    <p><code>>></code> - разделитель кадров</p>
+                </div>
+
+                <div class="syntax-block">
+                    <h4>⚙️ Настройки</h4>
+                    <pre><code>canvas>30,30<          // размер холста (ширина, высота)
+bc> #87CEEB <          // цвет фона
+name> my_game <        // название проекта</code></pre>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h3>🎯 Команды</h3>
+                <div class="commands-grid">
+                    <div class="command-item">
+                        <span class="command-special">WASD</span>
+                        <span>Движение (W-вверх, A-влево, S-вниз, D-вправо)</span>
+                    </div>
+                    <div class="command-item">
+                        <span class="command-special">goto</span>
+                        <span>ИИ-навигация к координатам</span>
+                    </div>
+                    <div class="command-item">
+                        <span class="command-special">seqmov</span>
+                        <span>Плавное последовательное движение</span>
+                    </div>
+                    <div class="command-item">
+                        <span class="command-special">speed:</span>
+                        <span>Скорость (1-5, по умолчанию 1)</span>
+                    </div>
+                    <div class="command-item">
+                        <span class="command-special">ghost:</span>
+                        <span>on/off/процент (0-100%)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h3>💻 Интерфейс</h3>
+                <div class="interface-guide">
+                    <div class="interface-item">
+                        <strong>Редактор кода</strong> - пиши код с подсветкой синтаксиса и автодополнением
+                    </div>
+                    <div class="interface-item">
+                        <strong>Превью</strong> - смотри результат в реальном времени
+                    </div>
+                    <div class="interface-item">
+                        <strong>Панель объектов</strong> - кликай по объектам для выделения
+                    </div>
+                    <div class="interface-item">
+                        <strong>Консоль</strong> - отслеживай ошибки и предупреждения
+                    </div>
+                    <div class="interface-item">
+                        <strong>Экспорт</strong> - сохраняй анимацию как GIF/WebM/ZIP
+                    </div>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h3>🚀 Примеры</h3>
+                <div class="syntax-block">
+                    <h4>Простая анимация</h4>
+                    <pre><code>canvas>20,20<
+bc> #1a1a2e <
+
+player(10,10) = #00ff00;
+enemy(5,5) = #ff0000;
+
+animation>
+    player D3;
+    enemy goto (15,15), speed:2;
+    >>
+    player ghost: 50%;
+    enemy W2, seqmov;
+    >>
+    player goto (5,5);
+    enemy> #ff8800<
+<</code></pre>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h3>💡 Советы</h3>
+                <ul class="tips-list">
+                    <li>💡 Используй <code>seqmov</code> для плавных анимаций</li>
+                    <li>💡 Группы (<code>enemies = [e1, e2]</code>) управляют несколькими объектами сразу</li>
+                    <li>💡 <code>ghost: 50%</code> создаёт полупрозрачность</li>
+                    <li>💡 Кликай по объектам в превью для выделения</li>
+                    <li>💡 Проверяй консоль ошибок при отладке</li>
+                    <li>💡 Экспортируй готовую анимацию в GIF</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div id="error-console">
+        <div class="console-title">Консоль выполнения:</div>
+        <div id="console-output">Готов к работе. Нажмите "Воспроизвести" для запуска анимации.</div>
+    </div>
+    <div class="errors-panel">
+        <div class="console-title">Консоль ошибок и предупреждений:</div>
+        <div id="error-output"></div>
+    </div>
+    <div id="objects-panel" class="panel">
+        <div class="panel-header">
+            <h2>Объекты сцены</h2>
+            <button id="clear-selection-btn" style="display: none;">❌</button>
+            <button id="toggle-objects-btn">⛒ Скрыть</button>
+        </div>
+        <div id="objects-list-container" style="max-height: 300px; overflow-y: auto;">
+            <div id="objects-list"></div>
+        </div>
+    </div>
+
+    <div id="recording-panel" class="recording-panel">
+        <div class="recording-info">
+            <div class="recording-stats">
+                <span id="recording-status">Запись...</span>
+                <span id="recording-time">Время: 0с</span>
+                <span id="recording-frames">Кадры: 0</span>
+            </div>
+            <button id="stop-recording-btn" class="stop-btn">■ Остановить запись</button>
+        </div>
+        <div class="recording-progress">
+            <div class="recording-progress-fill" id="recording-progress-fill"></div>
+        </div>
+    </div>
+    <canvas id="high-res-canvas" width="640" height="640" style="display: none;"></canvas>
+<script>
+    // Элементы DOM
+    const previewCanvas = document.getElementById('preview-canvas');
+    const ctx = previewCanvas.getContext('2d');
+    const consoleOutput = document.getElementById('console-output');
+    const errorOutput = document.getElementById('error-output');
+    const pixelInfo = document.getElementById('pixel-info');
+    const statusText = document.getElementById('status-text');
+    const timeDisplay = document.getElementById('time-display');
+    const progressFill = document.getElementById('progress-fill');
+    const runBtn = document.getElementById('run-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const stepBtn = document.getElementById('step-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const exportLogBtn = document.getElementById('export-log-btn');
+    const clearEditorBtn = document.getElementById('clear-editor-btn');
+    const undoBtn = document.getElementById('undo-btn');
+    const highResCanvas = document.getElementById('high-res-canvas');
+    const highResCtx = highResCanvas.getContext('2d');
+    const canvas = document.createElement('canvas');
+    const saveBtn = document.getElementById('save-btn');
+    const loadBtn = document.getElementById('load-btn');
+    const fileInput = document.getElementById('file-input');
+    const objectsList = document.getElementById('objects-list');
+    const canvasSizeDisplay = document.getElementById('canvas-size');   
+    
+    // Состояние системы
+    let objects = new Map();
+    let objectGroups = new Map();
+    let animations = [];
+    let namedSections = new Map();
+    let isPlaying = false;
+    let animationFrameId = null;
+    let currentTime = 0;
+    let currentSecond = 0;
+    let fps = 10;
+    let frameDelay = 500;
+    let lastFrameTime = 0; 
+
+    let animationInterval = null;  
+    let animationStartTime = 0;     
+
+
+    let canvasWidth = 20;
+    let canvasHeight = 20;
+    let selectedObject = null;
+    let currentEditingObject = null;
+    
+    // Логирование и история
+    let logEntries = [];
+    let editorHistory = [];
+    let historyPointer = -1;
+    
+    let isExecutingSecond = false;
+    let activeSeqMovs = new Set();
+
+    let recordingStartTime = 0;
+    let recordingInterval = null;
+    let totalAnimationDuration = 0;
+
+    let gridColor = '#333333';
+    let backgroundColor = '#000000';
+
+    let isRecording = false;
+    let recordedFrames = [];
+    const exportGifBtn = document.getElementById('export-gif-btn');
+
+    let currentTheme = 'light';
+    let projectName = "animation";
+
+    const STEP_DELAY = {
+        MIN: 50,
+        MAX: 500,  
+        DEFAULT: 200
+    };
+    let currentFrame = 0;
+
+    let sprites = new Map();
+
+    // Кастомный режим для AnimCode v2.0
+    CodeMirror.defineMode("animcode", function() {
+        return {
+            token: function(stream) {
+                if (stream.match(/\/\/.*/)) {
+                    return "comment";
+                }
+                
+                if (stream.match(/animation>|canvas>|bc>|name>|fps>/)) {
+                    return "keyword";
+                }
+                
+                if (stream.match(/ghost:\s*(on|off|\d{1,3}%?)|seqmov|speed:|goto|replay:/i)) {
+                    return "property";
+                }
+                
+                if (stream.match(/[WASD]\d*/i)) {
+                    return "operator";
+                }
+                
+                if (stream.match(/#[0-9A-Fa-f]{3,6}/)) {
+                    return "color";
+                }
+                
+                if (stream.match(/\d+/)) {
+                    return "number";
+                }
+                
+                if (stream.match(/[a-zA-Z_][a-zA-Z0-9_]*/)) {
+                    return "variable";
+                }
+                
+                if (stream.match(/[<>\[\]\(\);,=]/)) {
+                    return "bracket";
+                }
+                
+                stream.next();
+                return null;
+            }
+        };
+    });
+
+    function extractObjectNames(code) {
+        const objects = new Set();
+        const lines = code.split('\n');
+        
+        for (const line of lines) {
+            const trimmed = line.trim();
+            
+            if (trimmed.startsWith('//')) continue;
+            
+            const objectMatch = trimmed.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\(/);
+            if (objectMatch) {
+                objects.add(objectMatch[1]);
+                continue;
+            }
+            
+            const groupMatch = trimmed.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*\[/);
+            if (groupMatch) {
+                objects.add(groupMatch[1]);
+                const innerMatch = trimmed.match(/\[([^\]]+)\]/);
+                if (innerMatch) {
+                    const names = innerMatch[1].split(',').map(s => s.trim()).filter(Boolean);
+                    names.forEach(name => objects.add(name));
+                }
+                continue;
+            }
+            
+            const multiMatch = trimmed.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\{/);
+            if (multiMatch) {
+                objects.add(multiMatch[1]);
+                const countMatch = trimmed.match(/\{(\d+)\}/);
+                if (countMatch) {
+                    const baseName = multiMatch[1];
+                    const count = parseInt(countMatch[1]);
+                    for (let i = 1; i <= count; i++) {
+                        objects.add(`${baseName}${i}`);
+                    }
+                }
+            }
+        }
+        
+        return Array.from(objects);
+    }
+
+    function animcodeHint(editor) {
+        const cur = editor.getCursor();
+        const token = editor.getTokenAt(cur);
+        const word = token.string;
+
+        if (!/^[a-zA-Z0-9:]*$/.test(word)) return null;
+
+        const code = editor.getValue();
+        const objectNames = extractObjectNames(code);
+        
+        const baseKeywords = [
+            'canvas',
+            'bc',
+            'name',
+            'fps',
+            'animation'
+        ];
+        
+        const animationCommands = [
+            'ghost: on',
+            'ghost: off',
+            'seqmov',
+            'speed:',
+            'goto',
+            'replay'
+        ];
+        
+        let inAnimationBlock = false;
+        const lines = code.split('\n');
+        let depth = 0;
+        
+        for (let i = 0; i <= cur.line; i++) {
+            const line = lines[i]?.trim() || '';
+            if (line === 'animation>') {
+                inAnimationBlock = true;
+                depth++;
+            } else if (line === '<') {
+                depth--;
+                if (depth <= 0) inAnimationBlock = false;
+            }
+        }
+        
+        let hints = [];
+        
+        if (inAnimationBlock) {
+            const objHints = objectNames.filter(name => name.startsWith(word));
+            const cmdHints = animationCommands.filter(cmd => cmd.startsWith(word));
+            hints = [...objHints, ...cmdHints];
+        } else {
+            hints = baseKeywords.filter(kw => kw.startsWith(word));
+            const objHints = objectNames.filter(name => name.startsWith(word));
+            hints = [...hints, ...objHints];
+        }
+        
+        if (hints.length === 0) return null;
+        
+        const list = hints.map(item => {
+            if (baseKeywords.includes(item)) {
+                return item + '>';
+            }
+            return item;
+        });
+        
+        return {
+            list,
+            from: { line: cur.line, ch: token.start },
+            to: { line: cur.line, ch: token.end }
+        };
+    }
+
+    const codeEditor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
+        mode: "animcode",
+        lineNumbers: true,
+        theme: "default",
+        lineWrapping: true,
+        autofocus: true,
+        hintOptions: {
+            hint: animcodeHint,
+            completeSingle: false
+        }
+    });
+
+    // Добавь после создания codeEditor
+    codeEditor.on('inputRead', function(editor, change) {
+        if (change.text[0] && /[a-zA-Z]/.test(change.text[0])) {
+            CodeMirror.commands.autocomplete(editor);
+        }
+    });
+
+    const style = document.createElement('style');
+    style.textContent = `
+        .cm-comment { color: #6B6B6B; font-style: italic; }
+        .cm-keyword { color: #FF6B6B !important; font-weight: bold; }
+        .cm-property { color: #FFB86B !important; }
+        .cm-color { color: #50FA7B !important; }
+        .cm-number { color: #BD93F9 !important; }
+        .cm-variable { color: #F8F8F2 !important; }
+        .cm-operator { color: #FF79C6 !important; }
+        .cm-bracket { color: #8BE9FD !important; }
+        .cm-punctuation { color: #FFB86B !important; }
+        
+        [data-theme="dark"] .cm-comment { color: #8B8B8B; }
+        [data-theme="dark"] .cm-keyword { color: #FF8A8A !important; }
+        [data-theme="dark"] .cm-property { color: #FFC48C !important; }
+        [data-theme="dark"] .cm-color { color: #8AFF8A !important; }
+        [data-theme="dark"] .cm-number { color: #D4A5FF !important; }
+        [data-theme="dark"] .cm-variable { color: #FFFFFF !important; }
+        [data-theme="dark"] .cm-operator { color: #FFA0D0 !important; }
+        [data-theme="dark"] .cm-bracket { color: #A5F0FF !important; }
+    `;
+    document.head.appendChild(style);
+
+    function calculatePath(startX, startY, targetX, targetY) {
+        const path = [];
+        let x = startX;
+        let y = startY;
+        
+        while (x !== targetX) {
+            x += (targetX > x) ? 1 : -1;
+            path.push({x, y});
+        }
+        
+        while (y !== targetY) {
+            y += (targetY > y) ? 1 : -1;
+            path.push({x, y});
+        }
+        
+        return path;
+    }
+
+    function getStepDelay(distance) {
+        const idealDelay = 1000 / distance;
+        return Math.max(STEP_DELAY.MIN, Math.min(STEP_DELAY.MAX, idealDelay));
+    }
+
+    function drawObjects() {
+        for (const [name, obj] of objects) {
+            if (obj.visible) {
+                if (obj.ghostAlpha !== undefined) {
+                    ctx.globalAlpha = obj.ghostAlpha;
+                } else if (obj.ghostMode) {
+                    ctx.globalAlpha = 0.3;
+                } else {
+                    ctx.globalAlpha = 1.0;
+                }
+                
+                ctx.fillStyle = obj.color;
+                ctx.fillRect(obj.x, obj.y, 1, 1);
+                
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.fillRect(obj.x, obj.y, 0.2, 0.2);
+            }
+        }
+        
+        for (const [name, sprite] of sprites) {
+            if (!sprite.visible && sprite.visible !== undefined) continue;
+            
+            if (sprite.ghostAlpha !== undefined) {
+                ctx.globalAlpha = sprite.ghostAlpha;
+            } else if (sprite.ghostMode) {
+                ctx.globalAlpha = 0.3;
+            } else {
+                ctx.globalAlpha = 1.0;
+            }
+            
+            const startX = sprite.x - (sprite.anchorX || 0);
+            const startY = sprite.y - (sprite.anchorY || 0);
+            
+            for (let row = 0; row < sprite.height; row++) {
+                for (let col = 0; col < sprite.width; col++) {
+                    const colorKey = sprite.pattern[row]?.[col];
+                    if (!colorKey || colorKey === 'n') continue;
+                    
+                    const color = sprite.colors[colorKey];
+                    if (!color) continue;
+                    
+                    ctx.fillStyle = color;
+                    ctx.fillRect(startX + col, startY + row, 1, 1);
+                }
+            }
+        }
+        
+        ctx.globalAlpha = 1.0;
+        drawSelection();
+    }
+
+    function init() {
+        drawGrid();
+        setupEventListeners();
+        updateStatus('Готов');
+        saveEditorState();
+        updateObjectsList();
+        loadTheme();
+        initGlobalColorPicker();
+        setupGlobalColorPickerListeners();
+
+        codeEditor.on('change', () => {
+            setTimeout(saveEditorState, 100);
+        });
+        log('Система инициализирована. Готов к работе.', 'success');
+        log('Новые функции v2.0: Переделан синтаксис под более понятную и короткую для глаз', 'success');
+        log('🎨 Глобальная палитра: Alt+C для вызова', 'success');
+    }
+    
+    function saveEditorState() {
+        const currentState = codeEditor.getValue();
+        if (editorHistory[editorHistory.length - 1] !== currentState) {
+            editorHistory.push(currentState);
+            historyPointer = editorHistory.length - 1;
+            updateUndoButton();
+        }
+    }
+    
+    function updateUndoButton() {
+        undoBtn.disabled = historyPointer <= 0;
+    }
+    
+    function undo() {
+        if (historyPointer > 0) {
+            historyPointer--;
+            codeEditor.setValue(editorHistory[historyPointer]);
+            updateUndoButton();
+            log('Отменено предыдущее действие', 'success');
+        }
+    }
+    
+    function log(message, type = '') {
+        const timestamp = new Date().toLocaleTimeString();
+        const logEntry = `[${timestamp}] ${message}`;
+        consoleOutput.innerHTML = `<span class="${type}">${logEntry}</span>`;
+        logEntries.push(logEntry);
+    }
+    
+    function logError(message, line = '', context = '') {
+        const errorEntry = `❌ Ошибка: ${message}${line ? ` в строке ${line}` : ''}${context ? ` [${context}]` : ''}`;
+        const errorElement = document.createElement('div');
+        errorElement.className = 'error-item';
+        errorElement.textContent = errorEntry;
+        errorOutput.appendChild(errorElement);
+        logEntries.push(`ERROR: ${errorEntry}`);
+    }
+    
+    function logWarning(message, suggestion = '') {
+        const warningEntry = `⚠️ Предупреждение: ${message}${suggestion ? ` → ${suggestion}` : ''}`;
+        const warningElement = document.createElement('div');
+        warningElement.className = 'warning-item';
+        warningElement.textContent = warningEntry;
+        errorOutput.appendChild(warningElement);
+        logEntries.push(`WARNING: ${warningEntry}`);
+    }
+    
+    function clearErrors() {
+        errorOutput.innerHTML = '';
+    }
+    
+    function exportLog() {
+        const logContent = logEntries.join('\n');
+        const blob = new Blob([logContent], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        
+        const date = new Date();
+        const dateStr = date.toISOString().slice(0, 19).replace(/:/g, '-').replace('T', '_');
+        a.download = `${projectName}_${dateStr}.txt`;
+        
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        log(`📄 Лог сохранен как: ${a.download}`, 'success');
+    }
+    
+    function saveToFile() {
+        const content = codeEditor.getValue();
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        
+        const date = new Date();
+        const dateg = date.toISOString().slice(0, 19).replace(/:/g, '-').replace('T', '_');
+        a.download = `${projectName}_${dateg}.ac`;
+        
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        log(`💾 Проект сохранен как: ${a.download}`, 'success');
+    }
+
+    function loadFromFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            codeEditor.setValue(e.target.result);
+            saveEditorState();
+            log('Проект загружен из .AC файла', 'success');
+        };
+        reader.readAsText(file);
+    }
+
+    function drawGrid() {
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+        ctx.fillStyle = backgroundColor;
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 0.1;
+        
+        for (let x = 0; x <= canvasWidth; x++) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, canvasHeight);
+            ctx.stroke();
+        }
+        for (let y = 0; y <= canvasHeight; y++) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(canvasWidth, y);
+            ctx.stroke();
+        }
+        drawObjects();
+    }
+    
+    function updateObjectsList() {
+        objectsList.innerHTML = '';
+        
+        objects.forEach((obj, name) => {
+            const item = document.createElement('div');
+            item.className = `object-item ${name === selectedObject ? 'selected' : ''}`;
+            item.innerHTML = `
+                <div class="object-color" style="background: ${obj.color}"></div>
+                <div class="object-name">${name}</div>
+                <div class="object-coords">(${obj.x}, ${obj.y})</div>
+                ${obj.ghostMode ? '<div class="object-ghost">👻</div>' : ''}
+                <button class="color-palette-btn" data-object="${name}" style="margin-left: auto; padding: 2px 6px; font-size: 10px;">🎨</button>
+            `;
+
+            const paletteBtn = item.querySelector('.color-palette-btn');
+            if (paletteBtn) {
+                paletteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    currentEditingObject = name;
+                    openGlobalColorPicker();
+                    
+                    const pickerTitle = document.querySelector('#global-color-picker h3');
+                    if (pickerTitle) {
+                        pickerTitle.innerHTML = `🎨 Цвет для объекта: ${name}`;
+                    }
+                });
+            }
+            
+            item.addEventListener('click', (e) => {
+                if (e.target.classList.contains('close-btn')) {
+                    e.stopPropagation();
+                    clearSelection();
+                } else {
+                    selectObject(name);
+                }
+            });
+            
+            objectsList.appendChild(item);
+        });
+        updateSelectionUI();
+    }
+
+    function selectObject(name) {
+        selectedObject = name;
+        updateObjectsList();
+        drawGrid();
+        updateSelectionUI();
+        drawObjects();
+        drawSelection();
+        log(`Выбран объект: ${name}`, 'success');
+    }
+
+    function clearSelection() {
+        selectedObject = null;
+        updateObjectsList();
+        updateSelectionUI(); 
+        drawGrid();
+        drawObjects();
+        log('Выделение снято', 'info');
+    }
+
+    function updateSelectionUI() {
+        const clearBtn = document.getElementById('clear-selection-btn');
+        
+        if (selectedObject) {
+            clearBtn.style.display = 'block';
+            clearBtn.title = `Снять выделение с ${selectedObject}`;
+        } else {
+            clearBtn.style.display = 'none';
+        }
+    }
+
+    function drawSelection() {
+        if (!selectedObject || !objects.has(selectedObject)) return;
+        
+        const obj = objects.get(selectedObject);
+        
+        ctx.save();
+        ctx.strokeStyle = '#00ff00';
+        ctx.lineWidth = 0.2;
+        ctx.setLineDash([2, 2]);
+        
+        ctx.beginPath();
+        ctx.moveTo(obj.x + 0.5, 0);
+        ctx.lineTo(obj.x + 0.5, canvasHeight);
+        ctx.stroke();
+        
+        ctx.beginPath();
+        ctx.moveTo(0, obj.y + 0.5);
+        ctx.lineTo(canvasWidth, obj.y + 0.5);
+        ctx.stroke();
+        
+        ctx.restore();
+    }
+
+    /*function drawHighResFrame() {
+        highResCtx.fillStyle = backgroundColor;
+        highResCtx.fillRect(0, 0, highResCanvas.width, highResCanvas.height);
+        
+        highResCtx.strokeStyle = gridColor;
+        highResCtx.lineWidth = 0.1;
+        const scale = highResCanvas.width / 20;
+        
+        for (let x = 0; x <= 20; x++) {
+            highResCtx.beginPath();
+            highResCtx.moveTo(x * scale, 0);
+            highResCtx.lineTo(x * scale, highResCanvas.height);
+            highResCtx.stroke();
+        }
+        for (let y = 0; y <= 20; y++) {
+            highResCtx.beginPath();
+            highResCtx.moveTo(0, y * scale);
+            highResCtx.lineTo(highResCanvas.width, y * scale);
+            highResCtx.stroke();
+        }
+        
+        for (const [name, obj] of objects) {
+            if (obj.visible) {
+                highResCtx.globalAlpha = obj.ghostMode ? 0.3 : 1.0;
+                highResCtx.fillStyle = obj.color;
+                highResCtx.fillRect(obj.x * scale, obj.y * scale, scale, scale);
+                highResCtx.globalAlpha = 1.0;
+            }
+        }
+    }*/
+
+    function drawHighResFrame() {
+        highResCtx.fillStyle = backgroundColor;
+        highResCtx.fillRect(0, 0, highResCanvas.width, highResCanvas.height);
+        
+        const scale = highResCanvas.width / canvasWidth;
+        highResCtx.strokeStyle = gridColor;
+        highResCtx.lineWidth = 0.1;
+        for (let x = 0; x <= canvasWidth; x++) {
+            highResCtx.beginPath();
+            highResCtx.moveTo(x * scale, 0);
+            highResCtx.lineTo(x * scale, highResCanvas.height);
+            highResCtx.stroke();
+        }
+        for (let y = 0; y <= canvasHeight; y++) {
+            highResCtx.beginPath();
+            highResCtx.moveTo(0, y * scale);
+            highResCtx.lineTo(highResCanvas.width, y * scale);
+            highResCtx.stroke();
+        }
+        
+        // Отрисовка обычных объектов с учётом ghostAlpha
+        for (const [name, obj] of objects) {
+            if (obj.visible) {
+                if (obj.ghostAlpha !== undefined) {
+                    highResCtx.globalAlpha = obj.ghostAlpha;
+                } else if (obj.ghostMode) {
+                    highResCtx.globalAlpha = 0.3;
+                } else {
+                    highResCtx.globalAlpha = 1.0;
+                }
+                highResCtx.fillStyle = obj.color;
+                highResCtx.fillRect(obj.x * scale, obj.y * scale, scale, scale);
+            }
+        }
+        
+        // Отрисовка спрайтов (если используются)
+        for (const [name, sprite] of sprites) {
+            if (sprite.visible !== false) {
+                if (sprite.ghostAlpha !== undefined) {
+                    highResCtx.globalAlpha = sprite.ghostAlpha;
+                } else if (sprite.ghostMode) {
+                    highResCtx.globalAlpha = 0.3;
+                } else {
+                    highResCtx.globalAlpha = 1.0;
+                }
+                const startX = (sprite.x - (sprite.anchorX || 0)) * scale;
+                const startY = (sprite.y - (sprite.anchorY || 0)) * scale;
+                const cellSize = scale;
+                for (let row = 0; row < sprite.height; row++) {
+                    for (let col = 0; col < sprite.width; col++) {
+                        const colorKey = sprite.pattern[row]?.[col];
+                        if (!colorKey || colorKey === 'n') continue;
+                        const color = sprite.colors[colorKey];
+                        if (!color) continue;
+                        highResCtx.fillStyle = color;
+                        highResCtx.fillRect(startX + col * cellSize, startY + row * cellSize, cellSize, cellSize);
+                    }
+                }
+            }
+        }
+        
+        highResCtx.globalAlpha = 1.0;
+    }
+
+    function insertAtCursor(text) {
+        const doc = codeEditor.getDoc();
+        const cursor = doc.getCursor();
+        doc.replaceRange(text, cursor);
+        codeEditor.focus();
+        saveEditorState();
+    }
+    
+    function setupEventListeners() {
+        runBtn.addEventListener('click', startAnimation);
+        stopBtn.addEventListener('click', stopAnimation);
+        stepBtn.addEventListener('click', stepAnimation);
+        clearBtn.addEventListener('click', clearCanvas);
+        exportLogBtn.addEventListener('click', exportLog);
+        document.getElementById('help-btn').addEventListener('click', toggleHelpPanel);
+        document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+        clearEditorBtn.addEventListener('click', () => {
+            const doc = codeEditor.getDoc();
+            doc.setValue('canvas>20,20<\nbc> #1a1a2e <\n\nplayer(10,10) = #00ff00;\n\nanimation>\n\n<');
+            codeEditor.refresh();
+            codeEditor.focus();
+            log('Редактор кода очищен', 'success');
+        });
+        undoBtn.addEventListener('click', undo);
+
+        saveBtn.addEventListener('click', saveToFile);
+        loadBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', loadFromFile);
+        document.getElementById('toggle-objects-btn').addEventListener('click', toggleObjectsPanel);
+        document.getElementById('clear-selection-btn').addEventListener('click', clearSelection);
+        
+        exportGifBtn.addEventListener('click', async function() {
+            if (isPlaying && isRecording) {
+                showExportFormatButtons();
+                return;
+            }
+            
+            if (!isPlaying) {
+                await startAutomaticExport();
+                return;
+            }
+            
+            if (isPlaying && !isRecording) {
+                startGifRecording();
+            }
+        });
+
+        async function startAutomaticExport() {
+            log('🔄 Автоматический запуск анимации для записи...', 'success');
+            
+            try {
+                parseCode(codeEditor.getValue());
+                startGifRecording();
+                await new Promise(resolve => setTimeout(resolve, 100));
+                startAnimation();
+            } catch (error) {
+                logError('Ошибка автоматического экспорта: ' + error.message);
+                resetExportState();
+            }
+        }
+
+        document.getElementById('stop-recording-btn').addEventListener('click', function() {
+            if (isRecording) {
+                stopRecording();
+                exportGif();
+            }
+        });
+
+        codeEditor.on('keydown', (editor, event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                
+                const doc = editor.getDoc();
+                const cursor = doc.getCursor();
+                const line = doc.getLine(cursor.line);
+                const indentMatch = line.match(/^(\s*)/);
+                const currentIndent = indentMatch ? indentMatch[1] : '';
+                
+                const isOpeningBlock = /(?:animation|canvas|bc|name)>$/.test(line.trim());
+                
+                if (isOpeningBlock) {
+                    const newIndent = currentIndent + '    ';
+                    const newText = '\n' + newIndent + '\n' + currentIndent + '<';
+                    doc.replaceRange(newText, { line: cursor.line, ch: line.length });
+                    doc.setCursor({ line: cursor.line + 1, ch: newIndent.length });
+                } else {
+                    doc.replaceRange('\n' + currentIndent, cursor);
+                }
+                
+                saveEditorState();
+            }
+        });
+
+        previewCanvas.addEventListener('click', (e) => {
+            const rect = previewCanvas.getBoundingClientRect();
+            const scale = 400 / canvasWidth;
+            const x = Math.floor((e.clientX - rect.left) / scale);
+            const y = Math.floor((e.clientY - rect.top) / scale);
+            
+            if (x >= 0 && x < canvasWidth && y >= 0 && y < canvasHeight) {
+                let clickedObject = null;
+                for (const [name, obj] of objects) {
+                    if (obj.x === x && obj.y === y && obj.visible) {
+                        clickedObject = name;
+                        break;
+                    }
+                }
+                
+                if (clickedObject) {
+                    if (e.shiftKey) {
+                        currentEditingObject = clickedObject;
+                        openGlobalColorPicker();
+                        
+                        const pickerTitle = document.querySelector('#global-color-picker h3');
+                        if (pickerTitle) {
+                            pickerTitle.innerHTML = `🎨 Цвет для объекта: ${clickedObject}`;
+                        }
+                        
+                        log(`🎨 Открыта палитра для: ${clickedObject} (Shift+клик)`, 'success');
+                    } else {
+                        selectObject(clickedObject);
+                    }
+                } else {
+                    selectedObject = null;
+                    updateObjectsList();
+                    drawGrid();
+                    drawObjects();
+                }
+            }
+        });
+
+        const pixelInfoDiv = document.getElementById('pixel-info');
+        if (pixelInfoDiv) {
+            pixelInfoDiv.title = 'Shift+клик — открыть палитру цветов';
+        }
+        
+        document.querySelectorAll('.symbol-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                insertAtCursor(e.target.dataset.char);
+            });
+        });
+        
+        previewCanvas.addEventListener('mousemove', (e) => {
+            const rect = previewCanvas.getBoundingClientRect();
+            const scale = 400 / canvasWidth;
+            const x = Math.floor((e.clientX - rect.left) / scale);
+            const y = Math.floor((e.clientY - rect.top) / scale);
+            
+            if (x >= 0 && x < canvasWidth && y >= 0 && y < canvasHeight) {
+                pixelInfo.textContent = `X: ${x}, Y: ${y}`;
+                const objectsHere = [];
+                for (const [name, obj] of objects) {
+                    if (obj.x === x && obj.y === y) {
+                        objectsHere.push(name);
+                    }
+                }
+                if (objectsHere.length > 0) {
+                    pixelInfo.textContent += ` | ${objectsHere.join(', ')}`;
+                }
+            } else {
+                pixelInfo.textContent = `X: ${x}, Y: ${y} (вне холста)`;
+            }
+        });
+        
+        previewCanvas.addEventListener('mouseleave', () => {
+            pixelInfo.textContent = 'X: 0, Y: 0';
+        });
+    }
+    
+    function toggleHelpPanel() {
+        const helpPanel = document.getElementById('help-panel');
+        const isVisible = helpPanel.style.display === 'block';
+        
+        if (isVisible) {
+            helpPanel.style.display = 'none';
+        } else {
+            helpPanel.style.display = 'block';
+            helpPanel.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+    
+    function toggleObjectsPanel() {
+        const objectsPanel = document.getElementById('objects-panel');
+        const toggleBtn = document.getElementById('toggle-objects-btn');
+        const objectsContainer = document.getElementById('objects-list-container');
+        
+        if (objectsContainer.style.display !== 'none') {
+            objectsContainer.style.display = 'none';
+            toggleBtn.textContent = '⬇️ Показать';
+            objectsPanel.classList.add('objects-panel-collapsed');
+            log('Панель объектов скрыта', 'info');
+        } else {
+            objectsContainer.style.display = 'block';
+            toggleBtn.textContent = '⬆️ Скрыть';
+            objectsPanel.classList.remove('objects-panel-collapsed');
+            log('Панель объектов показана', 'info');
+        }
+    }
+
+    function setCanvasSize(width, height) {
+
+        canvasWidth = Math.max(5, Math.min(100, width));
+        canvasHeight = Math.max(5, Math.min(100, height));
+        
+        previewCanvas.width = canvasWidth;
+        previewCanvas.height = canvasHeight;
+        
+        // Масштабируем preview-container под пропорции холста
+        const container = document.getElementById('preview-container');
+        const maxSize = 400;  // максимальный размер
+        const scaleX = maxSize / canvasWidth;
+        const scaleY = maxSize / canvasHeight;
+        const scale = Math.min(scaleX, scaleY);  // берём меньший, чтобы влезло
+        
+        previewCanvas.style.width = `${canvasWidth * scale}px`;
+        previewCanvas.style.height = `${canvasHeight * scale}px`;
+        
+        highResCanvas.width = canvasWidth * 32;
+        highResCanvas.height = canvasHeight * 32;
+        
+        canvasSizeDisplay.textContent = `${canvasWidth}×${canvasHeight}`;
+        drawGrid();
+        drawObjects();
+        updateObjectsList();
+
+        setTimeout(() => {
+            drawGrid();
+            drawObjects();
+        }, 10);
+        log(`Размер канваса установлен: ${canvasWidth}×${canvasHeight}`, 'success');
+    }
+
+    function parseModernSyntax(code) {
+        if (!code || code.trim() === '') {
+            logError('Код пустой');
+            return;
+        }
+        
+        objects.clear();
+        objectGroups.clear();
+        sprites.clear(); 
+        animations = [];
+        let currentFrameCommands = [];
+        frameDelay = 500;
+        
+        const lines = code.split('\n');
+        
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line || line.startsWith('//')) continue;
+            
+            if (line.startsWith('canvas>')) {
+                const match = line.match(/canvas>\s*(\d+)\s*,\s*(\d+)\s*</);
+                if (match) {
+                    const width = parseInt(match[1]);
+                    const height = parseInt(match[2]);
+                    setCanvasSize(width, height);
+                    log(`Размер канваса: ${width}×${height}`, 'success');
+                }
+                continue;
+            }
+            
+            if (line.startsWith('bc>')) {
+                const match = line.match(/bc>\s*([^<]+)\s*</);
+                if (match) {
+                    backgroundColor = match[1].trim();
+                    previewCanvas.style.backgroundColor = backgroundColor;
+                    log(`Фон: ${backgroundColor}`, 'success');
+                }
+                continue;
+            }
+            
+            
+            if (line.startsWith('fps>')) {
+            const match = line.match(/fps>\s*(\d+)\s*</);
+            if (match) {
+                let newDelay = parseInt(match[1]);
+                newDelay = Math.max(50, Math.min(5000, newDelay)); // ← минимум 50 мс!
+                frameDelay = newDelay;
+                log(`⏱️ Задержка кадра: ${frameDelay} мс (макс. ${(1000/frameDelay).toFixed(0)} FPS)`, 'success');
+            }
+            continue;
+        }
+            
+            
+            if (line.startsWith('name>')) {
+                const match = line.match(/name>\s*([^<]+)\s*</);
+                if (match) {
+                    projectName = match[1].trim().replace(/\s+/g, '_');
+                    log(`📛 Название проекта: ${projectName}`, 'success');
+                }
+                continue;
+            }
+
+            const spriteStartMatch = line.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\((\d+),\s*(\d+):\s*([WASDC]+)\)\s*{/);
+            
+            if (spriteStartMatch) {
+                const name = spriteStartMatch[1];
+                const x = parseInt(spriteStartMatch[2]);
+                const y = parseInt(spriteStartMatch[3]);
+                const anchorCode = spriteStartMatch[4];
+                
+                const sprite = {
+                    name: name,
+                    x: x,
+                    y: y,
+                    anchorCode: anchorCode,
+                    anchorX: 0,
+                    anchorY: 0,
+                    colors: {},
+                    pattern: [],
+                    width: 0,
+                    height: 0,
+                    visible: true,
+                    ghostMode: false,
+                    ghostAlpha: 1.0,
+                    ghostPercent: 0
+                };
+                
+                let j = i + 1;
+                let inConstruction = false;
+                
+                while (j < lines.length) {
+                    const innerLine = lines[j].trim();
+                    
+                    if (!inConstruction && innerLine.includes('=')) {
+                        const colorMatch = innerLine.match(/(\w+)\s*=\s*([^;]+);/);
+                        if (colorMatch) {
+                            sprite.colors[colorMatch[1]] = colorMatch[2].trim();
+                        }
+                    }
+                    
+                    if (innerLine === 'construction>') {
+                        inConstruction = true;
+                        j++;
+                        continue;
+                    }
+                    
+                    if (inConstruction && innerLine !== '<') {
+                        const row = innerLine.split(/\s+/).filter(c => c);
+                        if (row.length > 0) {
+                            sprite.pattern.push(row);
+                            sprite.width = Math.max(sprite.width, row.length);
+                        }
+                    }
+                    
+                    if (innerLine === '<' && !inConstruction) {
+                        break;
+                    }
+                    
+                    if (innerLine === '<' && inConstruction) {
+                        inConstruction = false;
+                    }
+                    
+                    j++;
+                }
+                
+                sprite.height = sprite.pattern.length;
+                
+                if (sprite.anchorCode.includes('W')) sprite.anchorY = 0;
+                else if (sprite.anchorCode.includes('S')) sprite.anchorY = sprite.height - 1;
+                else sprite.anchorY = Math.floor(sprite.height / 2);
+                
+                if (sprite.anchorCode.includes('A')) sprite.anchorX = sprite.width - 1;
+                else if (sprite.anchorCode.includes('D')) sprite.anchorX = 0;
+                else sprite.anchorX = Math.floor(sprite.width / 2);
+                
+                sprites.set(name, sprite);
+                log(`✨ Создан спрайт: ${name} (${sprite.width}×${sprite.height})`, 'success');
+                
+                i = j;
+                continue;
+            }
+            
+            const multiCreateMatch = line.match(/^(\w+)\{(\d+)\};?$/);
+            if (multiCreateMatch) {
+                const [, baseName, countStr] = multiCreateMatch;
+                const count = parseInt(countStr);
+                
+                for (let j = 1; j <= count; j++) {
+                    const objName = `${baseName}${j}`;
+                    objects.set(objName, {
+                        x: 0, y: 0, color: '#ffffff', visible: true, ghostMode: false,
+                        ghostAlpha: 1.0, ghostPercent: 0
+                    });
+                }
+                log(`✨ Создано ${count} объектов: ${baseName}1-${baseName}${count}`, 'success');
+                continue;
+            }
+            
+            const singleMatch = line.match(/^(\w+)\((\d+)\s*,\s*(\d+)\)\s*=\s*(#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?|[a-zA-Z]+);?/);
+            if (singleMatch) {
+                const [, name, x, y, color] = singleMatch;
+                objects.set(name, {
+                    x: parseInt(x),
+                    y: parseInt(y),
+                    color: color,
+                    visible: true,
+                    ghostMode: false,
+                    ghostAlpha: 1.0,
+                    ghostPercent: 0
+                });
+                log(`✨ ${name} (${x},${y}) = ${color}`, 'success');
+                continue;
+            }
+            
+            const groupMatch = line.match(/^(\w+)\[([^\]]+)\];?$/);
+            if (groupMatch) {
+                const [, groupName, namesStr] = groupMatch;
+                const names = namesStr.split(',').map(s => s.trim()).filter(Boolean);
+                
+                names.forEach(name => {
+                    if (!objects.has(name)) {
+                        objects.set(name, {
+                            x: 0, y: 0, color: '#ffffff', visible: true, ghostMode: false,
+                            ghostAlpha: 1.0, ghostPercent: 0
+                        });
+                    }
+                });
+                
+                objectGroups.set(groupName, names);
+                log(`📦 Группа "${groupName}": ${names.join(', ')}`, 'success');
+                continue;
+            }
+            
+            const groupMatchEq = line.match(/^(\w+)\s*=\s*\[([^\]]+)\];?$/);
+            if (groupMatchEq) {
+                const [, groupName, namesStr] = groupMatchEq;
+                const names = namesStr.split(',').map(s => s.trim()).filter(Boolean);
+                
+                names.forEach(name => {
+                    if (!objects.has(name)) {
+                        objects.set(name, {
+                            x: 0, y: 0, color: '#ffffff', visible: true, ghostMode: false,
+                            ghostAlpha: 1.0, ghostPercent: 0
+                        });
+                    }
+                });
+                
+                objectGroups.set(groupName, names);
+                log(`📦 Группа "${groupName}": ${names.join(', ')}`, 'success');
+                continue;
+            }
+            
+            const groupCreateMatch = line.match(/^(\w+)\{(\w+)\};?$/);
+            if (groupCreateMatch) {
+                const [, baseName, groupName] = groupCreateMatch;
+                
+                if (objectGroups.has(groupName)) {
+                    const groupMembers = objectGroups.get(groupName);
+                    groupMembers.forEach((member, index) => {
+                        const newName = `${baseName}${index + 1}`;
+                        objects.set(newName, {
+                            x: 0, y: 0, color: '#ffffff', visible: true, ghostMode: false,
+                            ghostAlpha: 1.0, ghostPercent: 0
+                        });
+                    });
+                    log(`✨ Создано ${groupMembers.length} объектов из группы ${groupName}`, 'success');
+                }
+                continue;
+            }
+
+            if (line === 'animation>') {
+                let j = i + 1;
+                let depth = 1;
+                let currentFrameCommands = [];
+                let currentSectionName = '';
+                
+                while (j < lines.length && depth > 0) {
+                    const innerLine = lines[j].trim();
+                    
+                    if (innerLine.startsWith('//')) {
+                        j++;
+                        continue;
+                    }
+                    
+                    if (innerLine.endsWith('>') && !innerLine.startsWith('//') && innerLine !== 'animation>' && innerLine !== '>>') {
+                        if (currentSectionName && currentFrameCommands.length > 0) {
+                            namedSections.set(currentSectionName, [...currentFrameCommands]);
+                        }
+                        currentSectionName = innerLine.slice(0, -1).trim();
+                        currentFrameCommands = [];
+                        j++;
+                        continue;
+                    }
+                    
+                    if (innerLine === '<') {
+                        if (currentSectionName) {
+                            if (currentFrameCommands.length > 0) {
+                                namedSections.set(currentSectionName, [...currentFrameCommands]);
+                            }
+                            currentSectionName = '';
+                            currentFrameCommands = [];
+                        } else {
+                            depth--;
+                            if (depth === 0) {
+                                if (currentFrameCommands.length > 0) {
+                                    animations.push({ commands: [...currentFrameCommands] });
+                                }
+                                break;
+                            }
+                        }
+                        j++;
+                        continue;
+                    } 
+                    
+                    if (innerLine === '>>') {
+                        if (currentFrameCommands.length > 0) {
+                            animations.push({ commands: [...currentFrameCommands] });
+                            currentFrameCommands = [];
+                        }
+                        j++;
+                        continue;
+                    }
+                    
+                    if (innerLine && !innerLine.startsWith('//')) {
+                        currentFrameCommands.push(innerLine);
+                    }
+                    
+                    j++;
+                }
+                
+                i = j;
+                continue;
+            }
+            
+            
+            const ghostMatch = line.match(/^(\w+)\s*ghost:\s*(on|off|(\d{1,3})%?);?$/i);
+            if (ghostMatch && !line.includes('{') && !line.includes('[')) {
+                const [, objName, modeOrValue, percentStr] = ghostMatch;
+                
+                // Проверяем, что objName не похож на цвет
+                if (!objName.startsWith('#') && !['red', 'green', 'blue', 'yellow', 'white', 'black'].includes(objName.toLowerCase())) {
+                    applyToObjectOrGroup(objName, (obj) => {
+                        if (percentStr !== undefined) {
+                            let percent = parseInt(percentStr);
+                            percent = Math.max(0, Math.min(100, percent));
+                            
+                            obj.ghostPercent = percent;
+                            obj.ghostAlpha = (100 - percent) / 100;
+                            obj.ghostMode = (percent > 0);
+                            
+                            log(`👻 ${objName}: призрачность ${percent}%`, 'success');
+                        }
+                        else if (modeOrValue.toLowerCase() === 'on') {
+                            obj.ghostPercent = 100;
+                            obj.ghostAlpha = 0;
+                            obj.ghostMode = true;
+                            log(`👻 ${objName}: ghost ON`, 'success');
+                        }
+                        else if (modeOrValue.toLowerCase() === 'off') {
+                            obj.ghostPercent = 0;
+                            obj.ghostAlpha = 1;
+                            obj.ghostMode = false;
+                            log(`👻 ${objName}: ghost OFF`, 'success');
+                        }
+                    }, `режим ghost`);
+                    
+                    continue;
+                }
+            }
+        }
+        
+        updateObjectsList();
+        drawGrid();
+        drawObjects();
+        log(`🎉 Парсинг v2.0 завершен. Объектов: ${objects.size}, Кадров: ${animations.length}`, 'success');
+    }
+    
+    function detectSyntax(code) {
+        return 'modern';
+    }
+    
+    function parseCode(code) {
+        if (!code || code.trim() === '') {
+            logError('Код не может быть пустым');
+            return;
+        }
+        
+        const syntax = detectSyntax(code);
+        
+        try {
+            if (syntax === 'modern') {
+                parseModernSyntax(code);
+            }
+            updateObjectsList();
+            drawGrid();
+            drawObjects();
+        } catch (error) {
+            console.error('Ошибка парсинга:', error);
+            logError('Ошибка парсинга: ' + error.message);
+        }
+    }
+
+    async function executeSecond(frameIndex) {
+        if (isExecutingSecond) {
+            return;
+        }
+        
+        isExecutingSecond = true;
+        
+        const frame = animations[frameIndex];
+        if (!frame) {
+            isExecutingSecond = false;
+            return;
+        }
+
+        await processCommands(frame.commands);
+        
+        if (isRecording) {
+            captureFrameForGif();
+        }
+        
+        if (isRecording && frameIndex === animations.length - 1) {
+            log('🎬 Анимация завершена - автоматическая остановка...', 'success');
+            setTimeout(() => {
+                if (isRecording) {
+                    stopAnimation();
+                    showExportFormatButtons();
+                }
+            }, 200);
+        }
+
+        drawGrid();
+        drawObjects();
+        updateObjectsList();
+        isExecutingSecond = false;
+    }
+
+    async function processCommands(commands) {
+        for (const command of commands) {
+            if (command === '<' || command.trim() === '<') continue;
+            
+            try {
+                const bgMatch = command.match(/bc>\s*([^<]+)\s*</);
+                if (bgMatch) {
+                    const newColor = bgMatch[1].trim();
+                    backgroundColor = newColor;
+                    previewCanvas.style.backgroundColor = backgroundColor;
+                    drawGrid();
+                    log(`🎨 Фон изменен: ${newColor}`, 'success');
+                    continue;
+                }
+
+                
+                const seqMovMatch = command.match(/(\w+)\s*([WASDwasd])\s*(\d+)\s*,\s*seqmov(?:\s*,\s*speed:(\d+))?;/);
+                if (seqMovMatch) {
+                    const [, name, direction, distance, speed] = seqMovMatch;
+                    const dist = parseInt(distance);
+                    const sp = speed ? parseInt(speed) : 1;
+                    const dirMap = { 'W':'↑', 'A':'←', 'S':'↓', 'D':'→' };
+                    
+                    await executeSeqMovWithSpeed(name, dirMap[direction], dist, sp);
+                    continue;
+                }
+
+                const wasdMatch = command.match(/(\w+)\s*([WASDwasd])\s*(\d+);?/);
+                if (wasdMatch) {
+                    const [, name, direction, distance] = wasdMatch;
+                    const dist = parseInt(distance);
+                    const dirMap = { 'W':'↑', 'A':'←', 'S':'↓', 'D':'→', 
+                                    'w':'↑', 'a':'←', 's':'↓', 'd':'→' };
+                    
+                    //console.log(`🔍 Обычное движение: ${command}`);
+                    
+                    // Прямое изменение координат (без applyToObjectOrGroup для надёжности)
+                    let changed = false;
+                    
+                    if (objects.has(name)) {
+                        const obj = objects.get(name);
+                        const oldX = obj.x, oldY = obj.y;
+                        switch(dirMap[direction]) {
+                            case '→': obj.x = Math.min(canvasWidth-1, obj.x + dist); break;
+                            case '←': obj.x = Math.max(0, obj.x - dist); break;
+                            case '↑': obj.y = Math.max(0, obj.y - dist); break;
+                            case '↓': obj.y = Math.min(canvasHeight-1, obj.y + dist); break;
+                        }
+                        console.log(`   ${name}: (${oldX},${oldY}) → (${obj.x},${obj.y})`);
+                        changed = true;
+                    } 
+                    else if (objectGroups.has(name)) {
+                        const group = objectGroups.get(name);
+                        group.forEach(objName => {
+                            if (objects.has(objName)) {
+                                const obj = objects.get(objName);
+                                const oldX = obj.x, oldY = obj.y;
+                                switch(dirMap[direction]) {
+                                    case '→': obj.x = Math.min(canvasWidth-1, obj.x + dist); break;
+                                    case '←': obj.x = Math.max(0, obj.x - dist); break;
+                                    case '↑': obj.y = Math.max(0, obj.y - dist); break;
+                                    case '↓': obj.y = Math.min(canvasHeight-1, obj.y + dist); break;
+                                }
+                                console.log(`   Группа ${name}: ${objName} (${oldX},${oldY}) → (${obj.x},${obj.y})`);
+                                changed = true;
+                            }
+                        });
+                    } 
+                    else {
+                        logError(`Объект или группа "${name}" не найдена`, null, 'движение');
+                    }
+                    
+                    if (changed) {
+                        drawGrid();
+                        drawObjects();
+                        updateObjectsList(); // обновляем панель объектов
+                    }
+                    continue;
+                }
+                
+                const colorShortMatch = command.match(/(\w+)\s*>\s*([^<]+)\s*</);
+                if (colorShortMatch) {
+                    const [, name, newColor] = colorShortMatch;
+                    applyToObjectOrGroup(name, obj => {
+                        obj.color = newColor.trim();
+                        log(`🎨 ${name} → ${newColor.trim()}`);
+                    });
+                    drawGrid();
+                    drawObjects();
+                    continue;
+                }
+            
+                const ghostMatch = command.match(/(\w+)\s*ghost:\s*(on|off|(\d{1,3})%?);?/i);
+                if (ghostMatch) {
+                    const [, objName, modeOrValue, percentStr] = ghostMatch;
+                    
+                    applyToObjectOrGroup(objName, (obj) => {
+                        if (percentStr !== undefined) {
+                            let percent = parseInt(percentStr);
+                            percent = Math.max(0, Math.min(100, percent));
+                            
+                            obj.ghostPercent = percent;
+                            obj.ghostAlpha = (100 - percent) / 100;
+                            obj.ghostMode = (percent > 0);
+                            
+                            log(`👻 ${objName}: призрачность ${percent}%`, 'success');
+                        }
+                        else if (modeOrValue === 'on') {
+                            obj.ghostPercent = 100;
+                            obj.ghostAlpha = 0;
+                            obj.ghostMode = true;
+                            log(`👻 ${objName}: ghost ON (невидим)`, 'success');
+                        }
+                        else if (modeOrValue === 'off') {
+                            obj.ghostPercent = 0;
+                            obj.ghostAlpha = 1;
+                            obj.ghostMode = false;
+                            log(`👻 ${objName}: ghost OFF (видим)`, 'success');
+                        }
+                    }, `режим ghost`);
+                    
+                    continue;
+                }
+                
+                const aiMatch = command.match(/(\w+)\s*goto\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)\s*(?:,\s*seqmov)?\s*(?:,\s*speed:\s*(\d+))?;/);
+                if (aiMatch) {
+                    const [, name, targetX, targetY, speed] = aiMatch;
+                    await executeAiNavigation(name, parseInt(targetX), parseInt(targetY), speed ? parseInt(speed) : 1);
+                    continue;
+                }
+                
+                const spriteMoveMatch = command.match(/(\w+)\s*([WASD])\s*(\d+);/);
+                if (spriteMoveMatch) {
+                    const [, name, direction, distance] = spriteMoveMatch;
+                    const dist = parseInt(distance);
+                    
+                    if (sprites.has(name)) {
+                        const sprite = sprites.get(name);
+                        
+                        switch(direction) {
+                            case 'W': sprite.y = Math.max(0, sprite.y - dist); break;
+                            case 'A': sprite.x = Math.min(canvasWidth-1, sprite.x + dist); break;
+                            case 'S': sprite.y = Math.min(canvasHeight-1, sprite.y + dist); break;
+                            case 'D': sprite.x = Math.max(0, sprite.x - dist); break;
+                        }
+                        
+                        log(`🧩 ${name}: движение ${direction}${dist}`, 'success');
+                        drawGrid();
+                        drawObjects();
+                        continue;
+                    }
+                }
+
+                const replayMatch = command.match(/replay:\s*([^;]+);/i);
+                if (replayMatch) {
+                    const sectionName = replayMatch[1].trim();
+                    
+                    if (namedSections.has(sectionName)) {
+                        const replayCommands = namedSections.get(sectionName);
+                        log(`🔄 Повтор секции: ${sectionName} (${replayCommands.length} команд)`, 'success');
+                        
+                        for (const replayCmd of replayCommands) {
+                            if (replayCmd.startsWith('replay:')) {
+                                logWarning('Вложенный replay не поддерживается', 'Игнорирую');
+                                continue;
+                            }
+                            
+                            await processCommands([replayCmd]);
+                        }
+                    } else {
+                        logError(`Секция "${sectionName}" не найдена`, null, 'replay');
+                    }
+                    continue;
+                }
+                
+                const logMatch = command.match(/log\("([^"]+)"\);/);
+                if (logMatch) {
+                    log(logMatch[1], 'success');
+                    continue;
+                }
+                
+                if (command.trim() && !command.startsWith('//')) {
+                    logWarning(`Неизвестная команда: ${command}`);
+                }
+                
+            } catch (error) {
+                logError(`Ошибка: ${error.message}`, null, command);
+            }
+        }
+        
+        drawGrid();
+        drawObjects();
+        updateObjectsList();
+    }
+    
+    async function executeAiNavigation(objName, targetX, targetY, speed = 1) {
+        return new Promise((resolve) => {
+            if (!objects.has(objName)) {
+                logError(`Объект "${objName}" не найден для ИИ-навигации`);
+                resolve();
+                return;
+            }
+
+            const obj = objects.get(objName);
+            const startX = obj.x;
+            const startY = obj.y;
+            
+            const path = calculatePath(startX, startY, targetX, targetY);
+            
+            log(`${objName}: ИИ-навигация (${startX},${startY}) → (${targetX},${targetY}) [${path.length} шагов]`, 'success');
+            
+            let currentStep = 0;
+            const totalTime = speed * 1000;
+            const stepDelay = totalTime / path.length;
+            
+            function executeStep() {
+                if (currentStep < path.length) {
+                    const step = path[currentStep];
+                    obj.x = step.x;
+                    obj.y = step.y;
+                    currentStep++;
+                    
+                    if (isRecording) {
+                        captureFrameForGif();
+                    }
+                    
+                    drawGrid();
+                    drawObjects();
+                    updateObjectsList();
+                    
+                    setTimeout(executeStep, stepDelay);
+                } else {
+                    log(`${objName}: ИИ-навигация завершена!`, 'success');
+                    resolve();
+                }
+            }
+            
+            executeStep();
+        });
+    }
+
+    function applyToObjectOrGroup(name, callback, action = "действие") {
+        if (objectGroups.has(name)) {
+            const groupObjects = objectGroups.get(name);
+            groupObjects.forEach(objName => {
+                if (objects.has(objName)) {
+                    callback(objects.get(objName), `${name}.${objName}`);
+                } else {
+                    logError(`Объект "${objName}" в группе "${name}" не найден`, null, action);
+                }
+            });
+        } else if (objects.has(name)) {
+            callback(objects.get(name), name);
+        } else {
+            logError(`Объект или группа "${name}" не найдена`, null, action);
+        }
+    }
+    
+
+    async function executeSeqMovWithSpeed(objName, direction, steps, speed) {
+        console.log("🎬 executeSeqMovWithSpeed:", objName, direction, steps, speed);
+        
+        if (objectGroups.has(objName)) {
+            const groupObjects = objectGroups.get(objName);
+            for (const objInGroup of groupObjects) {
+                if (activeSeqMovs.has(objInGroup)) {
+                    console.warn(`⚠️ ${objInGroup} уже движется, пропускаем`);
+                    return;
+                }
+            }
+            const promises = groupObjects.map(objInGroup => {
+                activeSeqMovs.add(objInGroup);
+                return executeSingleObjectSeqMov(objInGroup, direction, steps, speed);
+            });
+            await Promise.all(promises);
+        } else {
+            if (activeSeqMovs.has(objName)) {
+                console.warn(`⚠️ ${objName} уже движется`);
+                return;
+            }
+            activeSeqMovs.add(objName);
+            await executeSingleObjectSeqMov(objName, direction, steps, speed);
+        }
+    }
+
+
+    function executeSingleObjectSeqMov(objName, direction, steps, speed) {
+        return new Promise((resolve) => {
+            const obj = objects.get(objName);
+            if (!obj) {
+                activeSeqMovs.delete(objName);
+                resolve();
+                return;
+            }
+            
+            const startX = obj.x;
+            const startY = obj.y;
+            let currentStep = 0;
+            
+            // Минимальная задержка между шагами - 150 мс (гарантирует видимость)
+            const stepDelay = Math.max(150, (speed * 1000) / steps);
+            
+            console.log(`🎬 ${objName}: ${steps} шагов, задержка ${stepDelay}мс`);
+            
+            function executeStep() {
+                // Проверка остановки
+                if (!isPlaying) {
+                    activeSeqMovs.delete(objName);
+                    resolve();
+                    return;
+                }
+                
+                if (currentStep < steps) {
+                    currentStep++;
+                    
+                    // Двигаем объект
+                    switch (direction) {
+                        case '→': obj.x = Math.min(canvasWidth-1, startX + currentStep); break;
+                        case '←': obj.x = Math.max(0, startX - currentStep); break;
+                        case '↑': obj.y = Math.max(0, startY - currentStep); break;
+                        case '↓': obj.y = Math.min(canvasHeight-1, startY + currentStep); break;
+                    }
+                    
+                    console.log(`   ${objName}: шаг ${currentStep}/${steps} → (${obj.x}, ${obj.y})`);
+                    
+                    // ПРИНУДИТЕЛЬНАЯ ОТРИСОВКА с ожиданием завершения
+                    drawGrid();
+                    drawObjects();
+                    updateObjectsList();
+                    
+                    // КРИТИЧЕСКИ ВАЖНО: даём браузеру время на отрисовку
+                    setTimeout(() => {
+                        if (isPlaying) {
+                            executeStep();
+                        } else {
+                            activeSeqMovs.delete(objName);
+                            resolve();
+                        }
+                    }, stepDelay);
+                } else {
+                    activeSeqMovs.delete(objName);
+                    resolve();
+                }
+            }
+            
+            executeStep();
+        });
+    }
+
+
+    function startAnimation() {
+        if (isPlaying) return;
+        
+        // Очищаем предыдущие движения
+        activeSeqMovs.clear();
+        isExecutingSecond = false;
+        
+        try {
+            // Парсим код заново
+            const code = codeEditor.getValue();
+            parseCode(code);
+            
+            if (animations.length === 0) {
+                log('Нет анимации для воспроизведения. Добавь animation> ... < в код', 'warning');
+                return;
+            }
+            
+            isPlaying = true;
+            currentFrame = 0;
+            
+            // Обновляем UI
+            runBtn.disabled = true;
+            stopBtn.disabled = false;
+            stepBtn.disabled = true;
+            
+            // Захватываем первый кадр для записи (если нужно)
+            if (isRecording) {
+                captureFrameForGif();
+            } else {
+                captureFrameForGif();  // для превью тоже захватываем
+            }
+            
+            updateStatus('Анимация воспроизводится');
+            log(`🚀 Запуск анимации: ${animations.length} кадров, ${frameDelay}ms/кадр`, 'success');
+            
+            // Запускаем интервал
+            startAnimationInterval();
+            
+        } catch (error) {
+            console.error('Start animation error:', error);
+            logError(`Ошибка запуска: ${error.message}`);
+            updateStatus('Ошибка');
+            isPlaying = false;
+            runBtn.disabled = false;
+            stopBtn.disabled = true;
+            stepBtn.disabled = false;
+        }
+    }
+
+    function stopAnimation() {
+        isPlaying = false;
+        isExecutingSecond = false;
+        activeSeqMovs.clear();
+        currentTime = 0;
+        currentSecond = 0;
+        currentFrame = 0;
+        
+        // Останавливаем таймер (теперь это setTimeout)
+        if (animationInterval) {
+            clearTimeout(animationInterval);  // ← меняем на clearTimeout
+            animationInterval = null;
+        }
+        
+        // Если шла запись — экспортируем
+        if (isRecording) {
+            stopRecording();
+            exportGif();
+        }
+        
+        if (animationFrameId) {
+            cancelAnimationFrame(animationFrameId);
+            animationFrameId = null;
+        }
+        
+        runBtn.disabled = false;
+        stopBtn.disabled = true;
+        stepBtn.disabled = false;
+        updateStatus('Анимация остановлена');
+        log('⏹️ Анимация остановлена', 'success');
+        progressFill.style.width = '0%';
+        
+        currentTime = 0;
+        currentSecond = 0;
+        currentFrame = 0;
+        
+        drawGrid();
+        drawObjects();
+    }
+
+
+    function stepAnimation() {
+        if (isPlaying) return;
+        
+        // Останавливаем интервал, если вдруг работает
+        if (animationInterval) {
+            clearInterval(animationInterval);
+            animationInterval = null;
+        }
+        
+        try {
+            if (animations.length === 0) {
+                parseCode(codeEditor.getValue());
+            }
+            
+            if (currentFrame < animations.length) {
+                executeSecond(currentFrame).then(() => {
+                    currentFrame++;
+                    updateDisplay();
+                    log(`⏭ Шаг вперед: кадр ${currentFrame}/${animations.length}`);
+                    drawGrid();
+                    drawObjects();
+                });
+            } else {
+                log('🏁 Анимация завершена', 'success');
+                currentFrame = 0;
+                updateDisplay();
+            }
+        } catch (error) {
+            logError(`Ошибка шага: ${error.message}`);
+        }
+    }
+
+    // Новая функция для запуска интервала
+    function startAnimationInterval() {
+        if (animationInterval) {
+            clearTimeout(animationInterval);
+            animationInterval = null;
+        }
+        if (animations.length === 0) {
+            log('Нет кадров для воспроизведения', 'warning');
+            return;
+        }
+        currentFrame = 0;
+        updateDisplay();
+
+        let lastFrameStart = performance.now();
+
+        function playNextFrame() {
+            if (!isPlaying) return;
+
+            if (currentFrame < animations.length) {
+                const now = performance.now();
+                const elapsedSinceLastFrameStart = now - lastFrameStart;
+                // Минимальная задержка между кадрами = frameDelay
+                // Если elapsed меньше frameDelay — ждём остаток, иначе запускаем сразу
+                const waitTime = Math.max(0, frameDelay - elapsedSinceLastFrameStart);
+
+                setTimeout(() => {
+                    if (!isPlaying) return;
+                    lastFrameStart = performance.now();
+                    executeSecond(currentFrame).then(() => {
+                        currentFrame++;
+                        updateDisplay();
+                        const progress = currentFrame / animations.length;
+                        progressFill.style.width = (progress * 100) + '%';
+                        drawGrid();
+                        drawObjects();
+
+                        if (isPlaying && currentFrame < animations.length) {
+                            playNextFrame(); // рекурсивно планируем следующий кадр
+                        } else if (currentFrame >= animations.length) {
+
+                            if (isPlaying) {
+                                //isPlaying = false;
+                                setTimeout(() => {
+                                    if (isPlaying) {
+                                        stopAnimation();        // сбросить флаги
+                                        parseCode(codeEditor.getValue());  // вернуть объекты в исходное состояние
+                                        startAnimation();       // начать заново
+                                    }
+                                }, 500);  // 0.5 секунды виден последний кадр
+                            }
+                        };
+                    });
+                }, waitTime);
+            }
+        }
+
+        playNextFrame();
+    }
+    // Новая функция остановки интервала (дополним существующую stopAnimation)
+    function stopAnimationInterval() {
+        if (animationInterval) {
+            clearInterval(animationInterval);
+            animationInterval = null;
+        }
+    }
+
+
+
+    
+   function updateDisplay() {
+        const currentSeconds = (currentFrame * frameDelay / 1000).toFixed(1);
+        timeDisplay.textContent = `${currentSeconds}s / ${(animations.length * frameDelay / 1000).toFixed(1)}s`;
+        statusText.textContent = `Кадр ${currentFrame + 1}/${animations.length} (${frameDelay}ms/кадр ≈ ${(1000/frameDelay).toFixed(1)} FPS)`;
+    }
+    
+    function updateStatus(text) {
+        statusText.textContent = text;
+    }
+    
+
+    let frameRequestId = null;
+
+    function startAnimationRAF() {
+        lastFrameTime = performance.now();
+        currentFrame = 0;
+        
+        function playFrame(now) {
+            if (!isPlaying) return;
+            
+            const elapsed = now - lastFrameTime;
+            
+            if (elapsed >= frameDelay) {
+                lastFrameTime = now;
+                
+                if (currentFrame < animations.length) {
+                    executeSecond(currentFrame).then(() => {
+                        currentFrame++;
+                        updateDisplay();
+                        drawGrid();
+                        drawObjects();
+                    });
+                } else {
+                    //stopAnimation();
+                    log("[]")
+                }
+            }
+            
+            frameRequestId = requestAnimationFrame(playFrame);
+        }
+        
+        frameRequestId = requestAnimationFrame(playFrame);
+    }
+    function clearCanvas() {
+        stopAnimation();
+        objects.clear();
+        objectGroups.clear();
+        animations = [];
+        namedSections.clear();
+        backgroundColor = '#000000';
+        selectedObject = null;
+        previewCanvas.style.backgroundColor = backgroundColor;
+        drawGrid();
+        selectedObject = null;
+        updateObjectsList();
+        log('Холст очищен', 'success');
+        updateStatus('Готов');
+        timeDisplay.textContent = '0.0s';
+        progressFill.style.width = '0%';
+        clearErrors();
+    }
+
+    function startGifRecording() {
+        isRecording = true;
+        recordedFrames = [];
+        recordingStartTime = Date.now();
+        
+        exportGifBtn.textContent = '⏺️ Запись...';
+        exportGifBtn.style.background = '#ff4444';
+        exportGifBtn.style.color = 'white';
+        
+        document.getElementById('recording-panel').style.display = 'block';
+        
+        log('Начата запись анимации...', 'success');
+        updateRecordingDisplay();
+    }
+    
+    /*function updateRecordingProgress() {*/
+
+    function updateRecordingDisplay() {
+        const elapsed = Date.now() - recordingStartTime;
+        const seconds = Math.floor(elapsed / 1000);
+        
+        document.getElementById('recording-time').textContent = `Время: ${seconds}с`;
+        document.getElementById('recording-frames').textContent = `Кадры: ${recordedFrames.length}`;
+        
+        if (totalAnimationDuration > 0) {
+            const remaining = Math.max(0, totalAnimationDuration - elapsed);
+            const remainingSeconds = Math.ceil(remaining / 1000);
+            
+            if (remainingSeconds > 0) {
+                document.getElementById('recording-status').textContent = 
+                    `Запись... (осталось ~${remainingSeconds}с)`;
+            } else {
+                document.getElementById('recording-status').textContent = 'Завершение записи...';
+            }
+        }
+    }
+
+    function stopRecording() {
+        if (recordingInterval) {
+            clearInterval(recordingInterval);
+            recordingInterval = null;
+        }
+        
+        document.getElementById('recording-panel').style.display = 'none';
+        updateRecordingDisplay();
+    }
+
+    function showExportFormatButtons() {
+        document.getElementById('export-format-buttons').style.display = 'flex';
+        exportGifBtn.textContent = '⏺️ Идёт запись...';
+        exportGifBtn.disabled = true;
+    }
+
+    function hideExportFormatButtons() {
+        document.getElementById('export-format-buttons').style.display = 'none';
+        exportGifBtn.disabled = false;
+        //exportGifBtn.textContent = '🎬 Экспорт анимации';
+    }
+
+    document.querySelectorAll('.format-btn').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            const format = this.dataset.format;
+            await exportInFormat(format);
+            hideExportFormatButtons();
+        });
+    });
+
+    async function exportInFormat(format) {
+        if (recordedFrames.length === 0) {
+            logError('Нет записанных кадров');
+            return;
+        }
+        
+        log(`Экспорт в формате ${format.toUpperCase()}...`, 'success');
+        
+        try {
+            switch (format) {
+                case 'gif':
+                    await createRealGif();
+                    break;
+                case 'webm':
+                    await createVideoWithWebCodecs();
+                    break;
+                case 'zip':
+                    createFrameZip();
+                    break;
+            }
+        } catch (error) {
+            logError(`Ошибка экспорта в ${format}: ${error.message}`);
+        } finally {
+            resetExportState();
+        }
+    }
+
+    /*async function createRealGif() {
+        return new Promise((resolve, reject) => {
+            if (typeof gifshot === 'undefined') {
+                reject(new Error('GIFSHOT не загружен'));
+                return;
+            }
+
+            log('Создание GIF...', 'success');
+            
+            const images = recordedFrames.map(frame => {
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = frame.width;
+                tempCanvas.height = frame.height;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.putImageData(frame, 0, 0);
+                return tempCanvas.toDataURL('image/png');
+            });
+
+            gifshot.createGIF({
+                images: images,
+                gifWidth: highResCanvas.width,
+                gifHeight: highResCanvas.height,
+                interval: 0.5,
+                numFrames: recordedFrames.length,
+                frameDuration: 1,
+                sampleInterval: 10,
+                numWorkers: 2
+            }, function(obj) {
+                if (obj.error) {
+                    logError('Ошибка создания GIF: ' + obj.error);
+                    reject(new Error(obj.error));
+                } else {
+                    const blob = dataURLToBlob(obj.image);
+                    const date = new Date();
+                    const dateStr = date.toISOString().slice(0, 19).replace(/:/g, '-').replace('T', '_');
+                    downloadBlob(blob, `${projectName}_${dateStr}.gif`);
+                    log(`GIF создан успешно! Размер: ${(blob.size / 1024).toFixed(1)} КБ`, 'success');
+                    resolve();
+                }
+            });
+        });
+    }*/
+
+    async function createRealGif() {
+        return new Promise((resolve, reject) => {
+            if (typeof gifshot === 'undefined') {
+                reject(new Error('GIFSHOT не загружен'));
+                return;
+            }
+
+            log('Создание GIF...', 'success');
+            
+            // Преобразуем frameDelay (мс) в интервал в секундах для gifshot
+            const intervalSec = frameDelay / 1000;
+            // Ограничиваем разумными пределами: 0.05 – 1 секунда
+            const gifInterval = Math.min(1.0, Math.max(0.05, intervalSec));
+            
+            log(`🎬 Частота GIF: ${(1 / gifInterval).toFixed(1)} FPS (задержка ${frameDelay} мс)`, 'success');
+            
+            const images = recordedFrames.map(frame => {
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = frame.width;
+                tempCanvas.height = frame.height;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.putImageData(frame, 0, 0);
+                return tempCanvas.toDataURL('image/png');
+            });
+
+            gifshot.createGIF({
+                images: images,
+                gifWidth: highResCanvas.width,
+                gifHeight: highResCanvas.height,
+                interval: gifInterval,      // секунды между кадрами
+                numFrames: recordedFrames.length,
+                frameDuration: 1,           // не используется, но оставим
+                sampleInterval: 10,
+                numWorkers: 2
+            }, function(obj) {
+                if (obj.error) {
+                    logError('Ошибка создания GIF: ' + obj.error);
+                    reject(new Error(obj.error));
+                } else {
+                    const blob = dataURLToBlob(obj.image);
+                    const date = new Date();
+                    const dateStr = date.toISOString().slice(0, 19).replace(/:/g, '-').replace('T', '_');
+                    downloadBlob(blob, `${projectName}_${dateStr}.gif`);
+                    log(`GIF создан! Размер: ${(blob.size / 1024).toFixed(1)} КБ, ${recordedFrames.length} кадров, ${(1/gifInterval).toFixed(1)} FPS`, 'success');
+                    resolve();
+                }
+            });
+        });
+    }
+
+    function dataURLToBlob(dataURL) {
+        const parts = dataURL.split(';base64,');
+        const contentType = parts[0].split(':')[1];
+        const raw = window.atob(parts[1]);
+        const uInt8Array = new Uint8Array(raw.length);
+        
+        for (let i = 0; i < raw.length; ++i) {
+            uInt8Array[i] = raw.charCodeAt(i);
+        }
+        
+        return new Blob([uInt8Array], { type: contentType });
+    }
+
+    function captureFrameForGif() {
+        if (!isRecording) return;
+        
+        drawHighResFrame();
+        
+        const imageData = highResCtx.getImageData(0, 0, highResCanvas.width, highResCanvas.height);
+        recordedFrames.push(imageData);
+    }
+
+    async function exportGif() {
+        if (!isRecording || recordedFrames.length === 0) {
+            logError('Нет записанных кадров');
+            return;
+        }
+        
+        stopRecording();
+        log(`Создание анимации из ${recordedFrames.length} кадров...`, 'success');
+        
+        try {
+            await createRealGif();  // GIF
+        } catch (error) {
+            logError('GIF не удалось: ' + error.message);
+            
+            try {
+                await createVideoWithWebCodecs();  // WebM
+            } catch (webmError) {
+                logError('WebM тоже не удалось: ' + webmError.message);
+                createFrameZip();  // ZIP с кадрами
+            }
+        } finally {
+            resetExportState();
+        }
+    }
+
+    /*async function createVideoWithWebCodecs() {
+        if (!window.MediaRecorder) {
+            throw new Error('Браузер не поддерживает запись видео');
+        }
+        
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = highResCanvas.width;
+        tempCanvas.height = highResCanvas.height;
+        const tempCtx = tempCanvas.getContext('2d');
+        
+        const stream = tempCanvas.captureStream(10);
+        
+        const mimeType = MediaRecorder.isTypeSupported('video/webm; codecs=vp9') 
+            ? 'video/webm; codecs=vp9'
+            : MediaRecorder.isTypeSupported('video/webm') 
+                ? 'video/webm'
+                : 'video/mp4';
+        
+        const recorder = new MediaRecorder(stream, { 
+            mimeType: mimeType,
+            videoBitsPerSecond: 2500000
+        });
+        
+        const chunks = [];
+        
+        return new Promise((resolve, reject) => {
+            recorder.ondataavailable = e => {
+                if (e.data.size > 0) {
+                    chunks.push(e.data);
+                }
+            };
+            
+            recorder.onstop = () => {
+                if (chunks.length === 0) {
+                    reject(new Error('Нет данных для записи'));
+                    return;
+                }
+                
+                const blob = new Blob(chunks, { type: mimeType });
+                
+                if (blob.size === 0) {
+                    reject(new Error('WebM файл пустой'));
+                    return;
+                }
+                const date = new Date();
+                const dateStr = date.toISOString().slice(0, 19).replace(/:/g, '-').replace('T', '_');
+                downloadBlob(blob, `${projectName}_${dateStr}.webm`);
+                log(`WebM видео создано! Размер: ${(blob.size / 1024 / 1024).toFixed(2)} МБ`, 'success');
+                resolve();
+            };
+            
+            recorder.onerror = (e) => {
+                reject(new Error('Ошибка записи WebM: ' + e.error));
+            };
+            
+            recorder.start(100);
+            
+            let frameIndex = 0;
+            
+            function recordNextFrame() {
+                if (frameIndex >= recordedFrames.length) {
+                    if (recorder.state === 'recording') {
+                        recorder.stop();
+                    }
+                    return;
+                }
+                
+                const frame = recordedFrames[frameIndex];
+                tempCtx.putImageData(frame, 0, 0);
+                
+                frameIndex++;
+                
+                setTimeout(recordNextFrame, 100);
+            }
+            
+            setTimeout(recordNextFrame, 100);
+            
+            setTimeout(() => {
+                if (recorder.state === 'recording') {
+                    recorder.stop();
+                    resolve();
+                }
+            }, 30000);
+        });
+    }*/
+
+    async function createVideoWithWebCodecs() {
+        if (!window.MediaRecorder) {
+            throw new Error('Браузер не поддерживает запись видео');
+        }
+        
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = highResCanvas.width;
+        tempCanvas.height = highResCanvas.height;
+        const tempCtx = tempCanvas.getContext('2d');
+        
+        // Частота кадров для видео = 1000 / frameDelay (но не более 30 FPS для стабильности)
+        let videoFPS = Math.min(30, Math.max(1, 1000 / frameDelay));
+        const stream = tempCanvas.captureStream(videoFPS);
+        
+        const mimeType = MediaRecorder.isTypeSupported('video/webm; codecs=vp9') 
+            ? 'video/webm; codecs=vp9'
+            : MediaRecorder.isTypeSupported('video/webm') 
+                ? 'video/webm'
+                : 'video/mp4';
+        
+        const recorder = new MediaRecorder(stream, { 
+            mimeType: mimeType,
+            videoBitsPerSecond: 2500000
+        });
+        
+        const chunks = [];
+        
+        return new Promise((resolve, reject) => {
+            recorder.ondataavailable = e => {
+                if (e.data.size > 0) chunks.push(e.data);
+            };
+            
+            recorder.onstop = () => {
+                if (chunks.length === 0) {
+                    reject(new Error('Нет данных для записи'));
+                    return;
+                }
+                const blob = new Blob(chunks, { type: mimeType });
+                if (blob.size === 0) {
+                    reject(new Error('WebM файл пустой'));
+                    return;
+                }
+                const date = new Date();
+                const dateStr = date.toISOString().slice(0, 19).replace(/:/g, '-').replace('T', '_');
+                downloadBlob(blob, `${projectName}_${dateStr}.webm`);
+                log(`WebM видео создано! ${recordedFrames.length} кадров, ${videoFPS} FPS`, 'success');
+                resolve();
+            };
+            
+            recorder.onerror = (e) => reject(new Error('Ошибка записи WebM: ' + e.error));
+            
+            recorder.start(100);
+            
+            let frameIndex = 0;
+            // Задержка между кадрами должна соответствовать frameDelay
+            const frameDurationMs = frameDelay;
+            
+            function recordNextFrame() {
+                if (frameIndex >= recordedFrames.length) {
+                    if (recorder.state === 'recording') recorder.stop();
+                    return;
+                }
+                const frame = recordedFrames[frameIndex];
+                tempCtx.putImageData(frame, 0, 0);
+                frameIndex++;
+                setTimeout(recordNextFrame, frameDurationMs);
+            }
+            
+            recordNextFrame();
+            
+            // Защитный таймер (если что-то пойдёт не так)
+            setTimeout(() => {
+                if (recorder.state === 'recording') recorder.stop();
+            }, recordedFrames.length * frameDelay + 2000);
+        });
+    }
+
+    function createFrameZip(filename = 'animation_frames.zip') {
+        if (typeof JSZip === 'undefined') {
+            logError('JSZip не подключен. Скачиваем первый кадр как PNG...');
+            downloadAsPNGSequence();
+            return;
+        }
+        
+        if (recordedFrames.length === 0) {
+            logError('Нет кадров для создания ZIP');
+            return;
+        }
+        
+        log(`Создание ZIP архива из ${recordedFrames.length} кадров...`, 'success');
+        
+        const zip = new JSZip();
+        const folder = zip.folder("animation_frames");
+        
+        let processedFrames = 0;
+        const totalFrames = recordedFrames.length;
+        
+        const progressInterval = setInterval(() => {
+            log(`Обработано ${processedFrames}/${totalFrames} кадров...`, 'info');
+        }, 500);
+        
+        const framePromises = recordedFrames.map((frameData, index) => {
+            return new Promise((resolve) => {
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = frameData.width;
+                tempCanvas.height = frameData.height;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.putImageData(frameData, 0, 0);
+                
+                tempCanvas.toBlob((blob) => {
+                    const reader = new FileReader();
+                    reader.onload = function() {
+                        const base64Data = reader.result.split(',')[1];
+                        folder.file(`frame_${String(index).padStart(3, '0')}.png`, base64Data, {base64: true});
+                        processedFrames++;
+                        resolve();
+                    };
+                    reader.readAsDataURL(blob);
+                }, 'image/png');
+            });
+        });
+        
+        Promise.all(framePromises)
+            .then(() => {
+                clearInterval(progressInterval);
+                log(`Все кадры обработаны, создаём ZIP...`, 'success');
+                
+                return zip.generateAsync({
+                    type: "blob",
+                    compression: "DEFLATE",
+                    compressionOptions: { level: 6 }
+                });
+            })
+            .then(function(content) {
+                downloadBlob(content, filename);
+                log(`ZIP архив создан! ${recordedFrames.length} кадров, размер: ${(content.size / 1024 / 1024).toFixed(2)} МБ`, 'success');
+            })
+            .catch(function(error) {
+                clearInterval(progressInterval);
+                logError('Ошибка создания ZIP: ' + error.message);
+                downloadAsPNGSequence();
+            });
+    }
+
+    function downloadAsPNGSequence() {
+        if (recordedFrames.length === 0) {
+            logError('Нет кадров для скачивания');
+            return;
+        }
+        
+        recordedFrames.forEach((frame, index) => {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = frame.width;
+            tempCanvas.height = frame.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.putImageData(frame, 0, 0);
+            
+            const dataURL = tempCanvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.href = dataURL;
+            a.download = `frame_${String(index).padStart(3, '0')}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        });
+        
+        log(`Скачано ${recordedFrames.length} PNG файлов`, 'success');
+    }
+
+    function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function resetExportState() {
+        isRecording = false;
+        recordedFrames = [];
+        
+        document.getElementById('recording-panel').style.display = 'none';
+        exportGifBtn.disabled = false;
+        //exportGifBtn.textContent = '🎬 Экспорт GIF';
+        exportGifBtn.style.background = '';
+        
+        log('Запись завершена и сброшена', 'success');
+    }
+
+    function toggleTheme() {
+        currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        
+        const themeToggle = document.getElementById('theme-toggle');
+        if (currentTheme === 'dark') {
+            themeToggle.innerHTML = '⚪';
+            themeToggle.title = 'Переключить на светлую тему';
+            log('Тёмная тема активирована', 'success');
+        } else {
+            themeToggle.innerHTML = '⚫';
+            themeToggle.title = 'Переключить на тёмную тему';
+            log('Светлая тема активирована', 'success');
+        }
+        
+        localStorage.setItem('animcode-theme', currentTheme);
+    }
+
+    function loadTheme() {
+        const savedTheme = localStorage.getItem('animcode-theme');
+        if (savedTheme) {
+            currentTheme = savedTheme;
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            
+            const themeToggle = document.getElementById('theme-toggle');
+            if (currentTheme === 'dark') {
+                themeToggle.innerHTML = '⚪';
+            } else {
+                themeToggle.innerHTML = '⚫';
+            }
+        }
+    }
+
+    // Глобальная палитра
+    const globalPicker = document.getElementById('global-color-picker');
+    const globalOverlay = document.getElementById('global-color-overlay');
+    const globalColorGrid = document.getElementById('global-color-grid');
+    const globalHexInput = document.getElementById('global-hex-input');
+    const globalRgbInput = document.getElementById('global-rgb-input');
+
+    let currentSelectedColor = '#ff0000';
+    let colorPicker = null; // iRO.js instance
+
+    // Расширенная палитра пресетов (42 цвета)
+    const globalPresetColors = [
+        // Базовая палитра
+        '#FF0000', '#FF4500', '#FF8C00', '#FFD700', '#FFFF00', '#ADFF2F', 
+        '#00FF00', '#00FA9A', '#00FFFF', '#1E90FF', '#0000FF', '#8A2BE2',
+        '#FF00FF', '#FF1493', '#FF69B4', '#FFB6C1', '#FFE4E1', '#FFFFFF',
+        '#F0F0F0', '#D3D3D3', '#A9A9A9', '#808080', '#696969', '#2F4F4F',
+        '#000000', '#8B4513', '#A0522D', '#D2691E', '#F4A460', '#FFE4B5',
+        // Материал дизайн
+        '#F44336', '#E91E63', '#9C27B0', '#673AB7', '#3F51B5', '#2196F3',
+        '#03A9F4', '#00BCD4', '#009688', '#4CAF50', '#8BC34A', '#CDDC39',
+        '#FFEB3B', '#FFC107', '#FF9800', '#FF5722', '#795548', '#9E9E9E',
+        '#607D8B'
+    ];
+
+    // Инициализация iRO.js (компактная)
+    function initGlobalColorPicker() {
+        // Создаём color picker меньшего размера
+        colorPicker = iro.ColorPicker('#color-wheel-container', {
+            width: 200,
+            height: 200,
+            color: currentSelectedColor,
+            borderWidth: 1,
+            borderColor: "#555",
+            layout: [
+                {
+                    component: iro.ui.Wheel,
+                    options: {
+                        wheelLightness: false
+                    }
+                },
+                {
+                    component: iro.ui.Slider,
+                    options: {
+                        sliderType: 'value'
+                    }
+                }
+            ]
+        });
+        
+        // Обработчик изменения цвета
+        colorPicker.on('color:change', function(color) {
+            currentSelectedColor = color.hexString.toUpperCase();
+            globalHexInput.value = currentSelectedColor;
+            globalRgbInput.value = `${Math.round(color.rgb.r)}, ${Math.round(color.rgb.g)}, ${Math.round(color.rgb.b)}`;
+            // Обновляем превью
+            document.getElementById('color-preview-box').style.backgroundColor = currentSelectedColor;
+        });
+        
+        // Заполняем сетку пресетов 
+        const compactPresets = [
+            '#FF0000', '#FF4500', '#FF8C00', '#FFD700', '#FFFF00', '#ADFF2F', 
+            '#00FF00', '#00FA9A', '#00FFFF', '#1E90FF', '#0000FF', '#8A2BE2',
+            '#FF00FF', '#FF1493', '#FF69B4', '#FFB6C1', '#FFE4E1', '#FFFFFF',
+            '#F0F0F0', '#D3D3D3', '#A9A9A9', '#808080', '#696969', '#2F4F4F',
+            '#000000', '#8B4513', '#A0522D', '#D2691E', '#F4A460', '#FFE4B5',
+            // Материал дизайн
+            '#F44336', '#E91E63', '#9C27B0', '#673AB7', '#3F51B5', '#2196F3',
+            '#03A9F4', '#00BCD4', '#009688', '#4CAF50', '#8BC34A', '#CDDC39',
+            '#FFEB3B', '#FFC107', '#FF9800', '#FF5722', '#795548', '#9E9E9E',
+            '#607D8B'
+            ];
+        
+        compactPresets.forEach(color => {
+            const swatch = document.createElement('div');
+            swatch.style.backgroundColor = color;
+            swatch.style.aspectRatio = '1';
+            swatch.style.borderRadius = '4px';
+            swatch.style.cursor = 'pointer';
+            swatch.style.transition = 'transform 0.15s';
+            swatch.style.border = '1px solid #555';
+            
+            swatch.addEventListener('mouseenter', () => {
+                swatch.style.transform = 'scale(1.2)';
+                swatch.style.zIndex = '1';
+            });
+            
+            swatch.addEventListener('mouseleave', () => {
+                swatch.style.transform = 'scale(1)';
+                swatch.style.zIndex = '0';
+            });
+            
+            swatch.addEventListener('click', () => {
+                currentSelectedColor = color;
+                colorPicker.color.hexString = color;
+                globalHexInput.value = color;
+                const rgb = colorPicker.color.rgb;
+                globalRgbInput.value = `${Math.round(rgb.r)}, ${Math.round(rgb.g)}, ${Math.round(rgb.b)}`;
+                document.getElementById('color-preview-box').style.backgroundColor = color;
+            });
+            
+            globalColorGrid.appendChild(swatch);
+        });
+        
+        // Обработчики ввода (остаются те же)
+        globalHexInput.addEventListener('input', (e) => {
+            let hex = e.target.value;
+            if (!hex.startsWith('#')) hex = '#' + hex;
+            if (/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+                currentSelectedColor = hex.toUpperCase();
+                colorPicker.color.hexString = hex;
+                const rgb = colorPicker.color.rgb;
+                globalRgbInput.value = `${Math.round(rgb.r)}, ${Math.round(rgb.g)}, ${Math.round(rgb.b)}`;
+                document.getElementById('color-preview-box').style.backgroundColor = currentSelectedColor;
+            }
+        });
+        
+        globalRgbInput.addEventListener('input', (e) => {
+            const rgb = e.target.value.split(',').map(v => parseInt(v.trim()));
+            if (rgb.length === 3 && rgb.every(v => !isNaN(v) && v >= 0 && v <= 255)) {
+                colorPicker.color.rgb = { r: rgb[0], g: rgb[1], b: rgb[2] };
+            }
+        });
+    }
+
+
+    
+
+    function openGlobalColorPicker() {
+        globalPicker.style.display = 'block';
+        globalOverlay.style.display = 'block';
+        
+        // Обновляем размер picker'а
+        setTimeout(() => colorPicker.resize(200), 50);
+        
+        log('🎨 Палитра открыта (F2)', 'info');
+    }
+
+    function closeGlobalColorPicker() { //оо
+        globalPicker.style.display = 'none';
+        globalOverlay.style.display = 'none';
+        
+        currentEditingObject = null;
+        
+        const pickerTitle = document.querySelector('#global-color-picker h3');
+        if (pickerTitle) {
+            pickerTitle.innerHTML = '🎨 Палитра цветов';
+            pickerTitle.title = 'выбрать цвет'
+        }
+    }
+
+    async function copyHexToClipboard() {
+        try {
+            await navigator.clipboard.writeText(currentSelectedColor);
+            log(`📋 Цвет ${currentSelectedColor} скопирован`, 'success');
+            
+            const copyBtn = document.getElementById('copy-hex-btn');
+            copyBtn.textContent = '✓ Скопировано!';
+            setTimeout(() => {
+                copyBtn.textContent = '📋 Копировать';
+            }, 1500);
+        } catch (error) {
+            logError('Не удалось скопировать');
+        }
+    }
+
+    function insertColorToEditor() {
+        if (currentEditingObject && objects.has(currentEditingObject)) {
+            const obj = objects.get(currentEditingObject);
+            obj.color = currentSelectedColor;
+            
+            drawGrid();
+            drawObjects();
+            updateObjectsList();
+            
+            log(`🎨 ${currentEditingObject} → ${currentSelectedColor}`, 'success');
+            currentEditingObject = null;
+            
+            const pickerTitle = document.querySelector('#global-color-picker h3');
+            if (pickerTitle) {
+                pickerTitle.innerHTML = '🎨 Палитра цветов';
+            }
+        } else {
+            const doc = codeEditor.getDoc();
+            const cursor = doc.getCursor();
+            doc.replaceRange(currentSelectedColor, cursor);
+            codeEditor.focus();
+            log(`✏️ Цвет ${currentSelectedColor} вставлен`, 'success');
+        }
+        
+        closeGlobalColorPicker();
+    }
+
+    function setupGlobalColorPickerListeners() {
+        document.getElementById('close-global-picker').addEventListener('click', closeGlobalColorPicker);
+        globalOverlay.addEventListener('click', closeGlobalColorPicker);
+        
+        document.getElementById('copy-hex-btn').addEventListener('click', copyHexToClipboard);
+        document.getElementById('insert-color-btn').addEventListener('click', insertColorToEditor);
+        let colorMacker = document.querySelector("#color-macker");
+
+        colorMacker.addEventListener('click', function() {
+            if (globalPicker.style.display === 'block') {
+                closeGlobalColorPicker();
+            } else {
+                openGlobalColorPicker();
+            }
+        })
+        // F2 для открытия/закрытия
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'F2') {
+                e.preventDefault();
+                if (globalPicker.style.display === 'block') {
+                    closeGlobalColorPicker();
+                } else {
+                    openGlobalColorPicker();
+                }
+            }
+            
+            if (e.key === 'Escape' && globalPicker.style.display === 'block') {
+                closeGlobalColorPicker();
+            }
+        });
+    }
+
+    window.addEventListener('load', init);
+</script>
+</body>
+</html>
